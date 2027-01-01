@@ -89,10 +89,10 @@ def detect(hass: HomeAssistant) -> dict[str, Any]:
         and not PROTECTION.search(text(s))
         and s.entity_id not in switch_lights
     ]
-    people = [
-        s.entity_id
-        for s in found("binary_sensor")
-        if PERSON.search(text(s)) and (on_camera(s) or device_class(s) == "occupancy")
+    seen = [s for s in found("binary_sensor") if PERSON.search(text(s))]
+    # One kind only, or a visit alerts twice: the cameras' own sensors, else occupancy helpers.
+    people = [s.entity_id for s in seen if on_camera(s)] or [
+        s.entity_id for s in seen if device_class(s) == "occupancy"
     ]
     phones = sorted(
         name

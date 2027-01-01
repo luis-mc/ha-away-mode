@@ -205,6 +205,7 @@ async def test_setup_finds_a_strange_house_and_leaves_gates_alone(hass):
         ("cover.bedroom", {"device_class": "shutter"}), ("cover.kitchen_estore", {}),
         ("cover.drive", {"device_class": "gate"}), ("cover.garage_door", {}), ("climate.house", {}),
         ("switch.boiler", {}), ("automation.boiler_frost_alert", {}),
+        ("binary_sensor.hall_person_recent", {"device_class": "occupancy"}),
         ("sensor.pv_power", {"device_class": "power"}), ("sensor.fridge_power", {"device_class": "power"}),
     ):
         hass.states.async_set(entity_id, "0", attributes)
