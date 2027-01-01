@@ -31,9 +31,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     api.async_register(hass)
     version = (await async_get_integration(hass, DOMAIN)).version
     url = f"/away_mode_frontend/{version}"
-    # Not cached: a HACS update of the cards shows on the next page load, without a restart.
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(url, str(Path(__file__).parent / "frontend"), False)]
+        [StaticPathConfig(url, str(Path(__file__).parent / "frontend"), True)]
     )
     add_extra_js_url(hass, f"{url}/away-mode.js")
     hass.data[DOMAIN] = f"{url}/away-mode.js"
