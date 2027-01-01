@@ -92,6 +92,7 @@ const periods = (hass, data) => {
 
 const STYLE = `<style>
   ha-card { padding: 12px 16px; container-type: inline-size; }
+  :host([flat]) ha-card { padding: 0; background: none; border: 0; box-shadow: none; }
   .cols { display: grid; gap: 12px; }
   .period { min-width: 0; padding: 10px; border-radius: 16px; border-top: 6px solid var(--accent);
     background: color-mix(in srgb, var(--accent) 18%, transparent); }
@@ -139,7 +140,8 @@ const STYLE = `<style>
 </style>`;
 
 class AwayModeSettingsCard extends HTMLElement {
-  setConfig() {
+  setConfig(config) {
+    if (config?.frame === false) this.toggleAttribute('flat', true);
     if (this.shadowRoot) return;
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.addEventListener('input', (e) => {

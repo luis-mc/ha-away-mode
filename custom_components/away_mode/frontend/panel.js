@@ -19,13 +19,15 @@ class AwayModePanel extends HTMLElement {
     this.attachShadow({ mode: 'open' }).innerHTML = `<style>
       /* No background of its own: Home Assistant draws it, and one behind the app stays visible. */
       :host { display: block; min-height: 100%; color: var(--primary-text-color); }
-      header { display: flex; align-items: center; gap: 8px; min-height: var(--header-height, 56px); padding: 0 12px; font-size: 20px; }
-      header span { flex: 1; }
-      button { font: inherit; font-size: 15px; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px; cursor: pointer; }
-      button[aria-selected="true"] { border-bottom-color: var(--primary-color); font-weight: 600; }
-      main { padding: 12px; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
-    </style><header><ha-menu-button></ha-menu-button><span>Away Mode</span>
-      ${admin ? '<button data-tab="away-mode-card" aria-selected="true">Away</button><button data-tab="away-mode-settings-card">Settings</button>' : ''}</header>
+      header > span { padding-left: 8px; font-size: 20px; }
+      /* The same top bar as a dashboard: menu button and tabs. */
+      header { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 4px; height: var(--header-height, 56px); padding: var(--safe-area-inset-top, 0px) 8px 0; background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, var(--text-primary-color)); border-bottom: var(--app-header-border-bottom, none); }
+      nav { display: flex; height: 100%; overflow-x: auto; }
+      nav button { white-space: nowrap; height: 100%; font: inherit; font-size: 14px; font-weight: 500; color: inherit; opacity: .8; background: none; border: 0; border-bottom: 2px solid transparent; padding: 2px 16px 0; cursor: pointer; }
+      nav button[aria-selected="true"] { opacity: 1; border-bottom-color: currentColor; }
+      main { padding: 8px; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+    </style><header><ha-menu-button></ha-menu-button>
+      ${admin ? '<nav><button data-tab="away-mode-card" aria-selected="true">Away</button><button data-tab="away-mode-settings-card">Settings</button></nav>' : '<span>Away Mode</span>'}</header>
     <main></main>`;
     this.shadowRoot.addEventListener('click', (e) => {
       const tab = e.target.closest('button[data-tab]');
@@ -42,7 +44,8 @@ class AwayModePanel extends HTMLElement {
     const tags = tag === 'away-mode-card' && this._hass.user?.is_admin ? [tag, 'away-mode-people-card'] : [tag];
     const cards = tags.map((t) => {
       const card = document.createElement(t);
-      card.setConfig?.({});
+      // No outer box around the settings: its groups are cards of their own.
+      card.setConfig?.(t === 'away-mode-settings-card' ? { frame: false } : {});
       return card;
     });
     this.shadowRoot.querySelector('main').replaceChildren(...cards);

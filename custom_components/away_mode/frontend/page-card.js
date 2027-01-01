@@ -55,7 +55,7 @@ class AwayModeCard extends HTMLElement {
       :host { display: block; container-type: inline-size; }
       .top { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
       .box { border-radius: var(--ha-card-border-radius, 12px); background: var(--ha-card-background, var(--card-background-color));
-        padding: 14px 16px; min-height: 150px; }
+        padding: 14px 16px; min-height: 150px; border: var(--ha-card-border-width, 1px) solid var(--ha-card-border-color, var(--divider-color)); box-shadow: var(--ha-card-box-shadow, none); }
       h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
       .big { font-size: 22px; font-weight: 500; line-height: 1.25; }
       .sub { margin-top: 6px; color: var(--secondary-text-color); font-size: 14px; }
