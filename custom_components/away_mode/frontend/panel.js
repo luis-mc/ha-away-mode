@@ -42,7 +42,12 @@ class AwayModePanel extends HTMLElement {
     this._show('away-mode-card');
   }
 
+  // The window keeps its scroll from the page before: every visit starts at the top too.
+  connectedCallback() { requestAnimationFrame(() => scrollTo(0, 0)); }
+
   _show(tag) {
+    // Every tab starts at the top.
+    scrollTo(0, 0);
     // Who is home is for administrators only.
     const tags = tag === 'away-mode-card' && this._hass.user?.is_admin ? [tag, 'away-mode-people-card'] : [tag];
     const cards = tags.map((t) => {
