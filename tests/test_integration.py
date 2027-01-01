@@ -29,7 +29,7 @@ async def _setup(hass: HomeAssistant, freezer):
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {"lights": [], "switch_lights": ["switch.lamp"], "blinds": ["cover.blind"]},
+        {"lights": ["switch.lamp"], "blinds": ["cover.blind"]},
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -212,8 +212,7 @@ async def test_setup_finds_a_strange_house_and_leaves_gates_alone(hass):
     async_mock_service(hass, "notify", "mobile_app_phone")
 
     found = detect(hass)
-    assert found["lights"] == ["light.sofa"]
-    assert found["switch_lights"] == ["switch.porch_lamp"]
+    assert found["lights"] == ["light.sofa", "switch.porch_lamp"]
     assert found["blinds"] == ["cover.bedroom", "cover.kitchen_estore"]
     assert found["privacy_switches"] == ["switch.hall_privacy"]
     assert found["off_while_away"] == ["climate.house", "switch.boiler"]

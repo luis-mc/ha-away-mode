@@ -6,7 +6,6 @@
         "description": "Filled in with what was found here. Check each list: only what is in it is ever touched. Gates and garage doors are never suggested.",
         "data": {
           "lights": "Lights",
-          "switch_lights": "Switches that are lamps",
           "blinds": "Blinds",
           "privacy_switches": "Camera privacy switches (off while away, so the cameras record)",
           "off_while_away": "Off while away: boiler, heating and its schedule",

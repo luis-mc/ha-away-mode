@@ -21,7 +21,6 @@ from .const import (
     CONF_OFF,
     CONF_PEOPLE,
     CONF_PRIVACY,
-    CONF_SWITCH_LIGHTS,
     DOMAIN,
 )
 
@@ -108,8 +107,7 @@ def detect(hass: HomeAssistant) -> dict[str, Any]:
     ] if solar else []
 
     out: dict[str, Any] = {
-        CONF_LIGHTS: lights,
-        CONF_SWITCH_LIGHTS: switch_lights,
+        CONF_LIGHTS: lights + switch_lights,
         CONF_BLINDS: blinds,
         CONF_PRIVACY: privacy,
         CONF_OFF: heating,

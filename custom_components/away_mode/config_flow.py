@@ -29,7 +29,6 @@ from .const import (
     CONF_PEOPLE,
     CONF_PRIVACY,
     CONF_SEED,
-    CONF_SWITCH_LIGHTS,
     DOMAIN,
     SUBENTRY_BLIND,
     SUBENTRY_LIGHT,
@@ -132,8 +131,8 @@ class AwayModeConfigFlow(ConfigFlow, domain=DOMAIN):
         # Filled in with what this Home Assistant has.
         found = detect(self.hass)
         schema: dict[Any, Any] = {
-            _optional(found, CONF_LIGHTS): _pick("light", True),
-            _optional(found, CONF_SWITCH_LIGHTS): _pick("switch", True),
+            # Both kinds in one list: a lamp on a relay shows up as a switch.
+            _optional(found, CONF_LIGHTS): _pick(["light", "switch"], True),
             _optional(found, CONF_BLINDS): _pick("cover", True),
             **_house_schema(self.hass, found),
             _optional(found, CONF_DARK_SENSOR): _pick("sensor"),
@@ -155,10 +154,7 @@ class AwayModeConfigFlow(ConfigFlow, domain=DOMAIN):
             options[CONF_FORECAST] = found[CONF_FORECAST]
             options["dark_level"] = found.get("dark_level", options["dark_level"])
         dark = bool(sensor) and user_input.get(CONF_DARK_LIGHTS, False)
-        lights = [
-            *user_input.get(CONF_SWITCH_LIGHTS, []),
-            *user_input.get(CONF_LIGHTS, []),
-        ]
+        lights = user_input.get(CONF_LIGHTS, [])
         return self.async_create_entry(
             title="Away Mode",
             data={CONF_SEED: random.randrange(1_000_000)},

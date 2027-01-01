@@ -9,7 +9,6 @@ SUBENTRY_BLIND = "blind"
 CONF_SEED = "seed"
 # Picked all at once in the setup screen.
 CONF_LIGHTS = "lights"
-CONF_SWITCH_LIGHTS = "switch_lights"
 CONF_BLINDS = "blinds"
 CONF_DARK_LIGHTS = "dark_lights"
 
