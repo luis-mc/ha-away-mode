@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
 from .config_flow import KINDS
-from .const import DOMAIN
+from .const import CONF_DARK_SENSOR, DOMAIN
 from .settings import DARK_NUMBERS, DARK_TIMES, NUMBERS, PAIRS, TIMES, defaults
 
 TIME = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")
@@ -48,11 +48,13 @@ def ws_get(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         msg["id"],
         {
             "household": {k: v for k, v in (defaults() | dict(entry.options)).items() if k in defaults()},
+            "unit": (state.attributes.get("unit_of_measurement") if (state := hass.states.get(entry.options.get(CONF_DARK_SENSOR) or "")) else None),
             "devices": [
                 {
                     "id": sub.subentry_id,
                     "kind": sub.subentry_type,
                     "name": sub.title,
+                    "entity_id": sub.data["entity_id"],
                     "values": {k: v for k, v in sub.data.items() if k != "entity_id"},
                     "limits": KINDS[sub.subentry_type][1],
                 }

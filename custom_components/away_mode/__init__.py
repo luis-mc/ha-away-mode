@@ -53,7 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: AwayModeEntry) -> bool:
         require_admin=False,
     )
     entry.async_on_unload(controller.stop)
-    entry.async_on_unload(entry.add_update_listener(_reload))
+    entry.async_on_unload(entry.add_update_listener(_changed))
     return True
 
 
@@ -62,5 +62,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: AwayModeEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-async def _reload(hass: HomeAssistant, entry: AwayModeEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
+async def _changed(hass: HomeAssistant, entry: AwayModeEntry) -> None:
+    await entry.runtime_data.async_changed()

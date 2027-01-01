@@ -1,4 +1,4 @@
-// The sidebar page: works on a new install without building a dashboard.
+// The sidebar page: works on a new install without building a dashboard. Settings are for admins.
 import { define } from './common.js';
 
 class AwayModePanel extends HTMLElement {
@@ -18,13 +18,29 @@ class AwayModePanel extends HTMLElement {
     const admin = this._hass.user?.is_admin;
     this.attachShadow({ mode: 'open' }).innerHTML = `<style>
       :host { display: block; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color); }
-      header { display: flex; align-items: center; gap: 8px; height: var(--header-height, 56px); padding: 0 12px; font-size: 20px; }
-      main { display: flex; flex-direction: column; gap: 12px; padding: 12px; max-width: 1100px; margin: 0 auto; }
-    </style><header><ha-menu-button></ha-menu-button>Away Mode</header>
-    <main><away-mode-card></away-mode-card>${admin ? '<away-mode-settings-card></away-mode-settings-card>' : ''}</main>`;
-    this.shadowRoot.querySelector('away-mode-card').setConfig({});
-    this.shadowRoot.querySelector('away-mode-settings-card')?.setConfig({});
+      header { display: flex; align-items: center; gap: 8px; min-height: var(--header-height, 56px); padding: 0 12px; font-size: 20px; }
+      header span { flex: 1; }
+      button { font: inherit; font-size: 15px; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px; cursor: pointer; }
+      button[aria-selected="true"] { border-bottom-color: var(--primary-color); font-weight: 600; }
+      main { padding: 12px; max-width: 1100px; margin: 0 auto; }
+    </style><header><ha-menu-button></ha-menu-button><span>Away Mode</span>
+      ${admin ? '<button data-tab="away-mode-card" aria-selected="true">Away</button><button data-tab="away-mode-settings-card">Settings</button>' : ''}</header>
+    <main></main>`;
+    this.shadowRoot.addEventListener('click', (e) => {
+      const tab = e.target.closest('button[data-tab]');
+      if (!tab) return;
+      for (const b of this.shadowRoot.querySelectorAll('button[data-tab]')) b.setAttribute('aria-selected', b === tab);
+      this._show(tab.dataset.tab);
+    });
     this.shadowRoot.querySelector('ha-menu-button').narrow = this._narrow;
+    this._show('away-mode-card');
+  }
+
+  _show(tag) {
+    const card = document.createElement(tag);
+    card.setConfig?.({});
+    this.shadowRoot.querySelector('main').replaceChildren(card);
+    card.hass = this._hass;
   }
 }
 define('away-mode-panel', AwayModePanel);

@@ -25,6 +25,7 @@ The integration loads them itself; add them to any dashboard.
 
 ```yaml
 type: custom:away-mode-card          # switch, next move, timeline with reasons
+type: custom:away-mode-status-card   # small: the button and the next move, for a home page
 type: custom:away-mode-settings-card # household times and device settings (administrators)
 type: custom:away-mode-lock-card     # dims a card while Away Mode runs its device
 card:

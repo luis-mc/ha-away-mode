@@ -25,7 +25,7 @@ class AwaySwitch(SwitchEntity, RestoreEntity):
     _attr_has_entity_name = True
     _attr_name = None  # the device's own switch: switch.away_mode
     _attr_should_poll = False
-    _unrecorded_attributes = frozenset({"dark"})
+    _unrecorded_attributes = frozenset({"dark", "household", "lights", "blinds"})
 
     def __init__(self, entry: AwayModeEntry) -> None:
         self._controller = entry.runtime_data

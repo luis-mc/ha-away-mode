@@ -28,7 +28,7 @@ from .const import (
 )
 from .darkness import Stretch, stretches
 from .planner import Blind, Event, Light, plan_day
-from .settings import to_darkness, to_settings
+from .settings import defaults, to_darkness, to_settings
 
 _LOGGER = logging.getLogger(__name__)
 # cover.CoverEntityFeature.SET_POSITION
@@ -53,6 +53,18 @@ class Controller:
     def start(self) -> None:
         # Once a minute: simple, and a time missed by a moment is still run.
         self._unsubs.append(async_track_time_change(self.hass, self._tick, second=0))
+        self._watch_people()
+
+    async def async_changed(self) -> None:
+        """A setting or a device changed: follow it without starting again."""
+        self.stop()
+        self.start()
+        if self.active:
+            await self.async_resume()
+        else:
+            self._changed()
+
+    def _watch_people(self) -> None:
         if people := self.option(CONF_PEOPLE):
             self._unsubs.append(
                 async_track_state_change_event(self.hass, people, self._person)
@@ -61,6 +73,7 @@ class Controller:
     def stop(self) -> None:
         for unsub in self._unsubs:
             unsub()
+        self._unsubs = []
 
     def option(self, key: str) -> list[str]:
         return list(self.entry.options.get(key, []))
@@ -101,7 +114,16 @@ class Controller:
             CONF_OFF: self.option(CONF_OFF),
             CONF_FORECAST: self.option(CONF_FORECAST),
             CONF_DARK_SENSOR: self.entry.options.get(CONF_DARK_SENSOR),
-            "dark_level": to_darkness(self.entry.options).level,
+            CONF_PEOPLE: self.option(CONF_PEOPLE),
+            CONF_NOTIFY: self.entry.options.get(CONF_NOTIFY),
+            # What the page describes while Away Mode is off.
+            "household": {
+                key: value
+                for key, value in (defaults() | dict(self.entry.options)).items()
+                if key in defaults()
+            },
+            "lights": self._devices(SUBENTRY_LIGHT),
+            "blinds": self._devices(SUBENTRY_BLIND),
         }
 
     def recall(self, attributes: dict, changed: datetime) -> None:
@@ -151,12 +173,7 @@ class Controller:
         self.active = active
         if active:
             now = self.since = self._done_until = dt_util.now()
-            self.restore = {
-                entity_id: state.state
-                for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]
-                if (state := self.hass.states.get(entity_id))
-                and state.state not in ("off", *GONE)
-            }
+            self.restore = {}
             await self._house_off()
             # Lights that should be lit by now come on; nothing else is switched off.
             for event in self._lights_now(now).values():
@@ -184,6 +201,8 @@ class Controller:
         for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]:
             data = {"entity_id": entity_id}
             state = self.hass.states.get(entity_id)
+            if state and state.state not in ("off", *GONE):
+                self.restore.setdefault(entity_id, state.state)
             # Not every water heater can be turned off, but most have an "off" mode.
             if entity_id.startswith("water_heater.") and state and "off" in state.attributes.get(
                 "operation_list", []
