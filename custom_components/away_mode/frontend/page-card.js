@@ -1,5 +1,8 @@
-// custom:away-mode-card: the Away page. Off: what it will do. On: now, next, and one timeline,
-// 12 hours back and 36 ahead, with the reason of every switching.
+// The Away page and its pieces, for any dashboard. Off: what it will do. On: now, next, and one
+// timeline, 12 hours back and 36 ahead, with the reason of every switching.
+//   custom:away-mode-card          everything; `show:` picks from now, next, button, timeline
+//   custom:away-mode-status-card   button and next (off: ready to leave), for a home page
+//   custom:away-mode-timeline-card the timeline only
 import { clock, define, esc, name, planId, switchId } from './common.js';
 
 const HOUR = 3600000;
@@ -18,9 +21,15 @@ const inTime = (ms) => {
 };
 const ICONS = { on: 'mdi:lightbulb-on', off: 'mdi:lightbulb-off', open: 'mdi:window-shutter-open', close: 'mdi:window-shutter' };
 const VERBS = { on: 'on', off: 'off', open: 'opens', close: 'closes' };
+const SECTIONS = ['now', 'next', 'button', 'timeline'];
 
 class AwayModeCard extends HTMLElement {
-  setConfig() {
+  get sections() { return SECTIONS; }
+
+  setConfig(config) {
+    const show = config?.show || this.sections;
+    if (!show.every((x) => SECTIONS.includes(x))) throw new Error(`show: pick from ${SECTIONS.join(', ')}`);
+    this._show = show;
     if (this.shadowRoot) return;
     // A ShadowRoot has no onclick property: listen, once.
     this.attachShadow({ mode: 'open' }).addEventListener('click', (e) => {
@@ -28,7 +37,7 @@ class AwayModeCard extends HTMLElement {
     });
     this.shadowRoot.innerHTML = `<style>
       :host { display: block; container-type: inline-size; }
-      .top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .top { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
       .box { border-radius: var(--ha-card-border-radius, 12px); background: var(--ha-card-background, var(--card-background-color));
         padding: 14px 16px; min-height: 150px; }
       h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: var(--secondary-text-color); }
@@ -71,7 +80,7 @@ class AwayModeCard extends HTMLElement {
       .now .what { color: var(--primary-text-color); font-weight: 600; }
       @container (min-width: 700px) { .steps.long { columns: 2; column-gap: 24px; } }
       @container (max-width: 700px) {
-        .top { grid-template-columns: 1fr; }
+        .top { grid-auto-flow: row; }
         .box { min-height: 0; }
         .steps { grid-auto-flow: row; row-gap: 10px; }
         .steps li { flex-direction: row; text-align: left; gap: 10px; }
@@ -98,8 +107,9 @@ class AwayModeCard extends HTMLElement {
     if (away?.attributes.household && plan) {
       this._a = away.attributes;
       this._events = (plan.attributes.events || []).map((e) => ({ ...e, at: Date.parse(e.at) }));
-      if (this.compact) html = this._status(away);
-      else html = away.state === 'on' ? this._on(away) : this._off();
+      const parts = away.state === 'on' ? this._on(away) : this._off();
+      const top = this._show.filter((x) => x !== 'timeline').map((x) => parts[x]).join('');
+      html = (top && `<div class="top">${top}</div>`) + (this._show.includes('timeline') ? parts.timeline : '');
     }
     const root = this.shadowRoot.querySelector('.root');
     if (root._html !== html) root.innerHTML = root._html = html;
@@ -207,19 +217,20 @@ class AwayModeCard extends HTMLElement {
         { icon: ICONS.close, time: `${h.blind_close_from}–${h.blind_close_to} min before`, what: 'Blinds close', why: 'Evening, before the lights' },
       ] : []),
     ];
-    return `<div class="top">
-      <div class="box"><h3>At once</h3><ul>
+    return {
+      now: `<div class="box"><h3>At once</h3><ul>
         ${privacy.length ? li('cctv', 'Cameras record') : ''}
         ${a.person_sensors?.length && a.notify ? li('cellphone-message', 'Person seen: photo to your phone') : ''}
         ${saving.length ? li('radiator-off', `Off: ${saving.map((id) => this._name(id)).join(', ')}`) : ''}
         ${blinds.length ? li('window-shutter', `Blinds open and close: ${this._blinds()}`) : ''}
-        ${li('shield-check', blinds.length ? 'Gate, garage: not touched' : 'Gate, garage, blinds: not touched')}</ul></div>
-      <div class="box"><h3>Ready to leave</h3><ul>
+        ${li('shield-check', blinds.length ? 'Gate, garage: not touched' : 'Gate, garage, blinds: not touched')}</ul></div>`,
+      next: `<div class="box"><h3>Ready to leave</h3><ul>
         ${reach(privacy, 'Cameras')}${reach(saving, 'Heating and energy')}${reach(lights, 'Lights')}${reach(blinds, 'Blinds')}
         ${li('weather-sunset', this._sunToday())}
-        ${check(!lights.length || this._events.length > 0, 'Plan ready')}</ul></div>
-      ${this._button(false)}</div>
-      ${this._timeline({ title: 'What Away mode will do every day until you return', list })}`;
+        ${check(!lights.length || this._events.length > 0, 'Plan ready')}</ul></div>`,
+      button: this._button(false),
+      timeline: this._timeline({ title: 'What Away mode will do every day until you return', list }),
+    };
   }
 
   _on(state) {
@@ -252,25 +263,20 @@ class AwayModeCard extends HTMLElement {
     const timed = rows.sort((x, y) => x.at - y.at).map((x) => ({ ...x, time: clock(x.at) }));
     const list = byDay([...timed.filter((x) => x.at <= now), { at: now, cls: 'now', icon: 'mdi:clock-outline', time: clock(now), what: 'Now' },
       ...timed.filter((x) => x.at > now)]);
-    return `<div class="top">${nowBox}${nextBox}${this._button(true)}</div>${this._timeline({ long: true, title: 'Last 12 hours and next 36', list })}
-      <div class="box line"><div class="sub">The plan runs on until you turn Away mode off.</div></div>`;
+    return { now: nowBox, next: nextBox, button: this._button(true), timeline: `${this._timeline({ long: true, title: 'Last 12 hours and next 36', list })}
+      <div class="box line"><div class="sub">The plan runs on until you turn Away mode off.</div></div>` };
   }
 
-  // For a home page: whether it is on, the next move, and the button.
-  _status(state) {
-    const on = state.state === 'on';
-    const next = this._events.filter((e) => e.at > Date.now()).sort((a, b) => a.at - b.at)[0];
-    const row = next && this._row(next);
-    return `<div class="top">${this._button(on)}<div class="box"><h3>${on ? 'Next' : 'If you leave now'}</h3>${row
-      ? `<div class="big">${row.what}</div><div class="sub">${when(row.at)} · ${inTime(row.at)} · ${row.why}</div>`
-      : '<div class="big">Nothing planned</div>'}</div></div>`;
-  }
-
-  getCardSize() { return this.compact ? 3 : 8; }
+  getCardSize() { return this._show?.includes('timeline') ? 8 : 3; }
 }
 define('away-mode-card', AwayModeCard, 'Away Mode', 'Switch, next move and timeline with reasons');
 
 class AwayModeStatusCard extends AwayModeCard {
-  get compact() { return true; }
+  get sections() { return ['button', 'next']; }
 }
 define('away-mode-status-card', AwayModeStatusCard, 'Away Mode status', 'Small: the button and the next move');
+
+class AwayModeTimelineCard extends AwayModeCard {
+  get sections() { return ['timeline']; }
+}
+define('away-mode-timeline-card', AwayModeTimelineCard, 'Away Mode timeline', 'What was done and what comes next');

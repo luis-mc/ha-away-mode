@@ -1,7 +1,8 @@
 // custom:away-mode-settings-card: the timings as sliders, in the order of a day. Each panel is either
 // lights ON or lights OFF: morning, dark days, evening, night, then blinds and holidays. Sun times
 // change daily, so sun settings are offsets, never clock times. Devices are added and removed in
-// Settings > Devices & services > Away Mode.
+// Settings > Devices & services > Away Mode, linked from the foot of the card. One card for everything
+// an administrator sets: put it on any admin page.
 import { define, esc } from './common.js';
 
 const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -129,6 +130,7 @@ const STYLE = `<style>
   input[type=date] { flex: 1; min-width: 0; padding: 0 12px; color-scheme: dark; }
   button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; cursor: pointer; }
   .chip { padding: 0 10px 0 14px; --mdc-icon-size: 18px; }
+  a { color: var(--primary-color); }
   .msg { font-size: 13px; color: var(--secondary-text-color); margin-top: 8px; }
   .toggle { min-width: 88px; margin-top: 4px; }
   .toggle[aria-pressed="true"] { background: var(--accent); color: #1c2740; font-weight: 600; }
@@ -244,7 +246,8 @@ class AwayModeSettingsCard extends HTMLElement {
       `<section class="period${p.wide ? ' wide' : ''}${p.off ? ' off' : ''}" style="--accent:${p.color}">
         <header><ha-icon icon="${p.icon}"></ha-icon><div><h3>${p.title}</h3>${p.note ? `<div class="note">${p.note}</div>` : ''}</div></header>
         <div class="boxes">${p.boxes.map(part).join('')}</div></section>`).join('')}</div>
-      <div class="msg">${esc(this._message || '')}</div></ha-card>`;
+      <div class="msg">${esc(this._message || '')}</div>
+      <div class="msg"><a href="/config/integrations/integration/away_mode">Add or remove lights, blinds and cameras</a></div></ha-card>`;
     this._rows.forEach((r, n) => {
       if (!r.handles) return;
       const values = r.handles.map((h) => this._read(h));
