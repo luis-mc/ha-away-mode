@@ -17,7 +17,8 @@ class AwayModePanel extends HTMLElement {
   _build() {
     const admin = this._hass.user?.is_admin;
     this.attachShadow({ mode: 'open' }).innerHTML = `<style>
-      :host { display: block; min-height: 100%; background: var(--primary-background-color); color: var(--primary-text-color); }
+      /* No background of its own: Home Assistant draws it, and one behind the app stays visible. */
+      :host { display: block; min-height: 100%; color: var(--primary-text-color); }
       header { display: flex; align-items: center; gap: 8px; min-height: var(--header-height, 56px); padding: 0 12px; font-size: 20px; }
       header span { flex: 1; }
       button { font: inherit; font-size: 15px; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px; cursor: pointer; }
