@@ -8,7 +8,7 @@
           "lights": "Lights",
           "blinds": "Blinds",
           "privacy_switches": "Camera privacy switches (off while away, so the cameras record)",
-          "off_while_away": "Off while away: boiler, heating and its schedule",
+          "off_while_away": "Off while away: heating, cooling, water heater, fans",
           "person_sensors": "Person sensors that alert your phone",
           "notify": "Send alerts to",
           "dark_sensor": "Solar power or light level sensor",
@@ -18,7 +18,7 @@
           "lights": "Switched on around sunset and off at bedtime, and some mornings, so the house looks lived in.",
           "blinds": "Opened in the morning and closed before the first evening light.",
           "privacy_switches": "Used only for recording: switched off when you leave so the cameras see, and on again when you return.",
-          "off_while_away": "Used only to save energy: switched off when you leave, restored when you return. Filled in by name (heating, boiler), so check it. Include any automation that would switch the heating back on.",
+          "off_while_away": "Used only to save energy: switched off when you leave, and put back as it was when you return. Filled in with every thermostat, water heater and fan, plus switches named heating or boiler. Remove anything that must keep running, such as ventilation, and include any automation that would switch the heating back on.",
           "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
           "notify": "The phone that gets the alerts and the leaving and return messages.",
           "dark_sensor": "Used only on dark days: when it reads low for a while, lights come on during the day.",
@@ -131,13 +131,13 @@
         "description": "All optional.",
         "data": {
           "privacy_switches": "Camera privacy switches (off while away, so the cameras record)",
-          "off_while_away": "Off while away: boiler, heating and its schedule",
+          "off_while_away": "Off while away: heating, cooling, water heater, fans",
           "person_sensors": "Person sensors that alert your phone",
           "notify": "Send alerts to"
         },
         "data_description": {
           "privacy_switches": "Used only for recording: switched off when you leave so the cameras see, and on again when you return.",
-          "off_while_away": "Used only to save energy: switched off when you leave, restored when you return. Filled in by name (heating, boiler), so check it. Include any automation that would switch the heating back on.",
+          "off_while_away": "Used only to save energy: switched off when you leave, and put back as it was when you return. Filled in with every thermostat, water heater and fan, plus switches named heating or boiler. Remove anything that must keep running, such as ventilation, and include any automation that would switch the heating back on.",
           "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
           "notify": "The phone that gets the alerts and the leaving and return messages."
         }

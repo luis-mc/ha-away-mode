@@ -204,6 +204,7 @@ async def test_setup_finds_a_strange_house_and_leaves_gates_alone(hass):
         ("light.sofa", {}), ("light.all", {"entity_id": ["light.sofa"]}), ("switch.porch_lamp", {}), ("switch.pond_pump", {}),
         ("cover.bedroom", {"device_class": "shutter"}), ("cover.kitchen_estore", {}),
         ("cover.drive", {"device_class": "gate"}), ("cover.garage_door", {}), ("climate.house", {}),
+        ("water_heater.tank", {}), ("fan.loft", {}),
         ("switch.boiler", {}), ("automation.boiler_frost_alert", {}),
         ("binary_sensor.hall_person_recent", {"device_class": "occupancy"}),
         ("sensor.pv_power", {"device_class": "power"}), ("sensor.fridge_power", {"device_class": "power"}),
@@ -215,7 +216,7 @@ async def test_setup_finds_a_strange_house_and_leaves_gates_alone(hass):
     assert found["lights"] == ["light.sofa", "switch.porch_lamp"]
     assert found["blinds"] == ["cover.bedroom", "cover.kitchen_estore"]
     assert found["privacy_switches"] == ["switch.hall_privacy"]
-    assert found["off_while_away"] == ["climate.house", "switch.boiler"]
+    assert found["off_while_away"] == ["climate.house", "water_heater.tank", "fan.loft", "switch.boiler"]
     assert found["person_sensors"] == ["binary_sensor.hall_person"]
     assert found["notify"] == "notify.mobile_app_phone"
     assert found["dark_sensor"] == "sensor.pv_power"
@@ -234,3 +235,21 @@ async def test_setup_on_an_empty_home(hass):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.states.get("switch.away_mode").state == "off"
+
+
+async def test_thermostat_and_water_heater_return_to_their_mode(hass, freezer):
+    entry = await _setup(hass, freezer)
+    async_mock_service(hass, "homeassistant", "turn_on")
+    off = async_mock_service(hass, "homeassistant", "turn_off")
+    mode = async_mock_service(hass, "climate", "set_hvac_mode")
+    water = async_mock_service(hass, "water_heater", "set_operation_mode")
+    hass.states.async_set("climate.house", "cool")
+    hass.states.async_set("water_heater.tank", "eco", {"operation_list": ["off", "eco"]})
+    await _configure(hass, entry, "house", {"off_while_away": ["climate.house", "water_heater.tank"]})
+
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.away_mode"}, blocking=True)
+    assert "climate.house" in [c.data["entity_id"] for c in off]
+    assert [c.data["operation_mode"] for c in water] == ["off"]
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.away_mode"}, blocking=True)
+    assert [c.data["hvac_mode"] for c in mode] == ["cool"]
+    assert [c.data["operation_mode"] for c in water] == ["off", "eco"]

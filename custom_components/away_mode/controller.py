@@ -42,8 +42,8 @@ class Controller:
         self.entry = entry
         self.active = False
         self.since: datetime | None = None
-        # What was on when leaving, to put back on return.
-        self.restore: list[str] = []
+        # What was on when leaving and its state then (a thermostat's mode), to put back on return.
+        self.restore: dict[str, str] = {}
         self.dark: list[Stretch] = []
         self._samples: list[tuple[datetime, float]] = []
         self._done_until: datetime | None = None
@@ -108,7 +108,7 @@ class Controller:
         """Take back what `attributes` saved before a restart."""
         since = attributes.get("since")
         self.since = dt_util.parse_datetime(since) if since else changed
-        self.restore = list(attributes.get("restore") or [])
+        self.restore = dict(attributes.get("restore") or {})
         self.dark = [
             Stretch(entity_id, dt_util.parse_datetime(on), dt_util.parse_datetime(off))
             for entity_id, on, off in attributes.get("dark") or []
@@ -151,12 +151,12 @@ class Controller:
         self.active = active
         if active:
             now = self.since = self._done_until = dt_util.now()
-            self.restore = [
-                entity_id
+            self.restore = {
+                entity_id: state.state
                 for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]
                 if (state := self.hass.states.get(entity_id))
                 and state.state not in ("off", *GONE)
-            ]
+            }
             await self._house_off()
             # Lights that should be lit by now come on; nothing else is switched off.
             for event in self._lights_now(now).values():
@@ -166,9 +166,9 @@ class Controller:
         else:
             self.since = None
             self.dark = []
-            for entity_id in self.restore:
-                await self._call("homeassistant", "turn_on", {"entity_id": entity_id})
-            self.restore = []
+            for entity_id, before in self.restore.items():
+                await self._put_back(entity_id, before)
+            self.restore = {}
             await self._tell("Away mode off", "Welcome home.")
         self._changed()
 
@@ -182,7 +182,25 @@ class Controller:
 
     async def _house_off(self) -> None:
         for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]:
-            await self._call("homeassistant", "turn_off", {"entity_id": entity_id})
+            data = {"entity_id": entity_id}
+            state = self.hass.states.get(entity_id)
+            # Not every water heater can be turned off, but most have an "off" mode.
+            if entity_id.startswith("water_heater.") and state and "off" in state.attributes.get(
+                "operation_list", []
+            ):
+                await self._call("water_heater", "set_operation_mode", data | {"operation_mode": "off"})
+            else:
+                await self._call("homeassistant", "turn_off", data)
+
+    async def _put_back(self, entity_id: str, before: str) -> None:
+        """As it was: turning a thermostat "on" could pick another mode."""
+        data = {"entity_id": entity_id}
+        if entity_id.startswith("climate."):
+            await self._call("climate", "set_hvac_mode", data | {"hvac_mode": before})
+        elif entity_id.startswith("water_heater.") and before != "on":
+            await self._call("water_heater", "set_operation_mode", data | {"operation_mode": before})
+        else:
+            await self._call("homeassistant", "turn_on", data)
 
     def _lights_now(self, now: datetime) -> dict[str, Event]:
         """The last planned switching of each light in the past day."""

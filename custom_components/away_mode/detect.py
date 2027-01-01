@@ -80,7 +80,10 @@ def detect(hass: HomeAssistant) -> dict[str, Any]:
         or (device_class(s) is None and BLIND.search(text(s)) and not NOT_BLIND.search(text(s)))
     ]
     privacy = [s.entity_id for s in switches if PRIVACY.search(text(s))]
-    heating = [s.entity_id for s in found("climate")] + [
+    # Thermostats cover cooling too.
+    heating = [
+        s.entity_id for domain in ("climate", "water_heater", "fan") for s in found(domain)
+    ] + [
         s.entity_id
         for domain in ("switch", "automation")
         for s in found(domain)

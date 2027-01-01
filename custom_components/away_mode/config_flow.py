@@ -87,7 +87,7 @@ def _house_schema(hass: HomeAssistant, current: dict[str, Any]) -> dict[Any, Any
     return {
         _optional(current, CONF_PRIVACY): _pick(["switch", "input_boolean"], True),
         _optional(current, CONF_OFF): _pick(
-            ["switch", "input_boolean", "climate", "automation"], True
+            ["switch", "input_boolean", "climate", "water_heater", "fan", "automation"], True
         ),
         _optional(current, CONF_PEOPLE): _pick("binary_sensor", True),
         _optional(current, CONF_NOTIFY): selector.SelectSelector(

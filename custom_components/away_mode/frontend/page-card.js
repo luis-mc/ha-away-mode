@@ -50,7 +50,7 @@ class AwayModeCard extends HTMLElement {
     const count = (ids = []) => `${ids.filter((id) => states[id]?.state === 'off').length}/${ids.length}`;
     const lines = [];
     if (attrs.privacy_switches?.length) lines.push(on ? `Cameras recording ${count(attrs.privacy_switches)}` : `${attrs.privacy_switches.length} indoor cameras will record`);
-    if (attrs.off_while_away?.length) lines.push(on ? `Heating off ${count(attrs.off_while_away)}` : `${attrs.off_while_away.map((id) => name(this._hass, id)).join(', ')} will be off`);
+    if (attrs.off_while_away?.length) lines.push(on ? `Off to save energy ${count(attrs.off_while_away)}` : `${attrs.off_while_away.map((id) => name(this._hass, id)).join(', ')} will be off`);
     const sensor = states[attrs.dark_sensor];
     if (sensor) lines.push(`${name(this._hass, attrs.dark_sensor)} ${sensor.state} · dark under ${attrs.dark_level}`);
     const gone = (attrs.entities || []).filter((id) => [undefined, 'unavailable', 'unknown'].includes(states[id]?.state));
