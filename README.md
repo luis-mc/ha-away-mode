@@ -6,8 +6,6 @@ An empty house gives itself away: dark windows, blinds that never move, or lamps
 click on at the same second every night. Away Mode makes yours look like someone is there. Flip one
 switch when you go, flip it back when you return.
 
-[![Open your Home Assistant and add Away Mode to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=luis-mc&repository=ha-away-mode&category=integration)
-
 ## Why you will like it
 
 - **Looks like people, not a timer.** Lights and blinds follow sunset and sunrise with a random
@@ -24,8 +22,13 @@ switch when you go, flip it back when you return.
 
 ## Install
 
-1. Press the button above (needs [HACS](https://hacs.xyz)), download **Away Mode** and restart Home Assistant.
-2. Press the button below and check the lists.
+Two steps. Both buttons need [HACS](https://hacs.xyz).
+
+**1. Download.** Press the button, download **Away Mode**, then restart Home Assistant.
+
+[![Open your Home Assistant and add Away Mode to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=luis-mc&repository=ha-away-mode&category=integration)
+
+**2. Set up.** Press the button and check the lists.
 
 [![Open your Home Assistant and set up Away Mode](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=away_mode)
 
