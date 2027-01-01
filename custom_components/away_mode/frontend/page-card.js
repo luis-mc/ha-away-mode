@@ -73,6 +73,9 @@ class AwayModeCard extends HTMLElement {
       .long .dot { width: 28px; height: 28px; flex: none; }
       .long .time { min-width: 44px; }
       .steps.long li.day { padding: 8px 6px 2px; font-size: 13px; font-weight: 600; color: var(--secondary-text-color); break-after: avoid; }
+      .steps.routine li:not(.day) { align-items: flex-start; padding: 6px; }
+      .routine .time { width: 104px; flex: none; line-height: 28px; }
+      .routine .what { font-size: 14px; }
       .steps.long li.now { background: rgba(79, 107, 237, .35); border-radius: 10px; }
       .now .dot { background: #4f6bed; color: #fff; }
       .sun .dot { background: #4a4130; color: #ffc066; }
@@ -180,14 +183,47 @@ class AwayModeCard extends HTMLElement {
       why: `${lights.map((l) => this._name(l.entity_id)).join(', ')}: only if the sensor is under ${this._level()}` }));
   }
 
-  _timeline({ title, list, long }) {
-    return `<div class="box line"><h3>${title}</h3><ol class="steps ${long ? 'long' : ''}">${list.map((x) => (x.cls === 'day' ? `<li class="day">${x.what}</li>` : `<li class="${x.cls || ''}">
+  _timeline({ title, list, long, routine }) {
+    return `<div class="box line"><h3>${title}</h3><ol class="steps ${long ? 'long' : ''} ${routine ? 'routine' : ''}">${list.map((x) => (x.cls === 'day' ? `<li class="day">${x.what}</li>` : `<li class="${x.cls || ''}">
       <span class="dot"><ha-icon icon="${x.cls === 'done' ? 'mdi:check' : x.icon}"></ha-icon></span>
       <span class="time">${x.time}</span><span class="what">${x.what}${x.why ? `<small>${x.why}</small>` : ''}</span></li>`)).join('')}</ol></div>`;
   }
 
   _blinds() {
     return this._a.blinds.map((b) => `${this._name(b.entity_id).replace(/ blind$/i, '')}${b.max_position < 100 ? ` ${b.max_position} %` : ''}`).join(', ');
+  }
+
+  // A usual day, by time of day. Lights that behave alike share a line.
+  _routine() {
+    const a = this._a;
+    const h = a.household;
+    const all = a.lights.map((l) => l.entity_id);
+    const names = (ids) => (ids.length === all.length && ids.length > 2 ? `All ${ids.length} lights` : ids.map((id) => this._name(id)).join(', '));
+    const span = (key) => `${hhmm(h[`${key}_from`])}–${hhmm(h[`${key}_to`])}`;
+    const row = (icon, time, what, why) => ({ icon, time, what, why });
+    const part = (what, rows) => (rows.length ? [{ cls: 'day', what }, ...rows] : []);
+    const around = (m) => (m ? `${Math.abs(m)} min ${m < 0 ? 'before' : 'after'}` : 'at sunset');
+    const evening = new Map();
+    for (const l of a.lights) {
+      const key = `${around(l.on_from)} to ${around(l.on_to)}`;
+      evening.set(key, [...(evening.get(key) || []), l.entity_id]);
+    }
+    const dark = a.dark_sensor ? a.lights.filter((l) => l.dark_days).map((l) => l.entity_id) : [];
+    const blinds = a.blinds.length;
+    return [
+      ...part('Morning', [
+        ...(all.length ? [row(ICONS.on, span('wake_week'), `${names(all)} on, if still dark`, `Weekends and holidays ${span('wake_free')}`)] : []),
+        ...(blinds ? [row(ICONS.open, 'Getting up', `Blinds open: ${this._blinds()}`, `${h.blind_open_from}–${h.blind_open_to} min later`)] : []),
+        ...(all.length ? [row(ICONS.off, 'Sunrise', 'Lights off', 'Once it is light')] : []),
+      ]),
+      ...part('Daytime', dark.length ? [row('mdi:weather-cloudy', `${hhmm(h.dark_start)}–${hhmm(h.dark_end)}`, `If the sky is dark: ${names(dark)} on for a while`,
+        `Sensor under ${this._level()} for ${h.dark_minutes} min`)] : []),
+      ...part('Evening', [
+        ...(blinds ? [row(ICONS.close, 'Before sunset', 'Blinds close', `${h.blind_close_from}–${h.blind_close_to} min before the first light`)] : []),
+        ...[...evening].map(([offsets, ids]) => row(ICONS.on, 'Sunset', `${names(ids)} on`, `From ${offsets}`)),
+      ]),
+      ...part('Night', all.length ? [row(ICONS.off, span('bed_week'), 'Lights off, one after another', `Friday and Saturday ${span('bed_weekend')}`)] : []),
+    ];
   }
 
   _off() {
@@ -201,22 +237,7 @@ class AwayModeCard extends HTMLElement {
     const reach = (ids, text) => (ids.length ? check(alive(ids) === ids.length, `${text} reachable (${alive(ids)}/${ids.length})`) : '');
     const lights = a.lights.map((l) => l.entity_id);
     const blinds = a.blinds.map((b) => b.entity_id);
-    const step = (id, on, time, why) => ({ icon: on ? ICONS.on : ICONS.off, time, why, what: `${this._name(id)} ${on ? 'on' : 'off'}` });
-    const sunset = (m) => (m < 0 ? `−${-m}` : `+${m}`);
-    const dark = a.lights.filter((l) => l.dark_days && a.dark_sensor);
-    const list = [
-      ...a.lights.map((l) => step(l.entity_id, true, `Sunset ${sunset(l.on_from)} to ${sunset(l.on_to)} min`, 'Sunset')),
-      ...(lights.length ? [
-        { icon: ICONS.off, time: `From ${hhmm(h.bed_week_from)}`, what: 'Lights off, one after another', why: 'Bedtime' },
-        { icon: ICONS.on, time: `From ${hhmm(h.wake_week_from)}, weekends ${hhmm(h.wake_free_from)}`, what: 'Lights on', why: 'Getting up, if still dark' },
-        { icon: ICONS.off, time: 'After sunrise', what: 'Lights off', why: 'Daylight' },
-      ] : []),
-      ...dark.map((l) => step(l.entity_id, true, `${hhmm(h.dark_start)} to ${hhmm(h.dark_end)}`, `Dark sky: sensor under ${this._level()} for ${h.dark_minutes} min; off after a while`)),
-      ...(blinds.length ? [
-        { icon: ICONS.open, time: `${h.blind_open_from}–${h.blind_open_to} min after`, what: `Blinds open: ${this._blinds()}`, why: 'Getting up' },
-        { icon: ICONS.close, time: `${h.blind_close_from}–${h.blind_close_to} min before`, what: 'Blinds close', why: 'Evening, before the lights' },
-      ] : []),
-    ];
+    const list = this._routine();
     return {
       now: `<div class="box"><h3>At once</h3><ul>
         ${privacy.length ? li('cctv', 'Cameras record') : ''}
@@ -229,7 +250,7 @@ class AwayModeCard extends HTMLElement {
         ${li('weather-sunset', this._sunToday())}
         ${check(!lights.length || this._events.length > 0, 'Plan ready')}</ul></div>`,
       button: this._button(false),
-      timeline: this._timeline({ title: 'What Away mode will do every day until you return', list }),
+      timeline: this._timeline({ long: true, routine: true, title: 'A day while you are away', list }),
     };
   }
 
