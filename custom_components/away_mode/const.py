@@ -10,7 +10,6 @@ CONF_SEED = "seed"
 # Picked all at once in the setup screen.
 CONF_LIGHTS = "lights"
 CONF_BLINDS = "blinds"
-CONF_DARK_LIGHTS = "dark_lights"
 
 # The house: all optional.
 CONF_PRIVACY = "privacy_switches"  # off while away, so indoor cameras record

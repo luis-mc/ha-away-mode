@@ -223,7 +223,7 @@ async def test_setup_finds_a_strange_house_and_leaves_gates_alone(hass):
 
     # Accepting the screen as filled in is enough.
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {k: v for k, v in found.items() if k != "dark_forecast"} | {"dark_lights": True})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {k: v for k, v in found.items() if k != "dark_forecast"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert hass.states.get("switch.away_mode").state == "off"

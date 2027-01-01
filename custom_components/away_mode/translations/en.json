@@ -11,8 +11,7 @@
           "off_while_away": "Off while away: heating, cooling, water heater, fans",
           "person_sensors": "Person sensors that alert your phone",
           "notify": "Send alerts to",
-          "dark_sensor": "Solar power or light level sensor",
-          "dark_lights": "Switch the lights on during dark days too"
+          "dark_sensor": "Solar power or light level sensor"
         },
         "data_description": {
           "lights": "Switched on around sunset and off at bedtime, and some mornings, so the house looks lived in.",
@@ -21,8 +20,7 @@
           "off_while_away": "Used only to save energy: switched off when you leave, and put back as it was when you return. Filled in with every thermostat, water heater and fan, plus switches named heating or boiler. Remove anything that must keep running, such as ventilation, and include any automation that would switch the heating back on.",
           "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
           "notify": "The phone that gets the alerts and the leaving and return messages.",
-          "dark_sensor": "Used only on dark days: when it reads low for a while, lights come on during the day.",
-          "dark_lights": "Applies dark days to all the lights above. Each one can be changed later."
+          "dark_sensor": "Used only on dark days: when it reads low for a while, the lights above come on during the day. Leave empty for no dark days."
         }
       }
     },

@@ -20,7 +20,6 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_BLINDS,
-    CONF_DARK_LIGHTS,
     CONF_DARK_SENSOR,
     CONF_FORECAST,
     CONF_LIGHTS,
@@ -136,9 +135,6 @@ class AwayModeConfigFlow(ConfigFlow, domain=DOMAIN):
             _optional(found, CONF_BLINDS): _pick("cover", True),
             **_house_schema(self.hass, found),
             _optional(found, CONF_DARK_SENSOR): _pick("sensor"),
-            vol.Optional(CONF_DARK_LIGHTS, default=bool(found[CONF_DARK_SENSOR])): (
-                selector.BooleanSelector()
-            ),
         }
         return self.async_show_form(step_id="user", data_schema=vol.Schema(schema))
 
@@ -153,14 +149,13 @@ class AwayModeConfigFlow(ConfigFlow, domain=DOMAIN):
         if sensor and sensor == found[CONF_DARK_SENSOR]:
             options[CONF_FORECAST] = found[CONF_FORECAST]
             options["dark_level"] = found.get("dark_level", options["dark_level"])
-        dark = bool(sensor) and user_input.get(CONF_DARK_LIGHTS, False)
         lights = user_input.get(CONF_LIGHTS, [])
         return self.async_create_entry(
             title="Away Mode",
             data={CONF_SEED: random.randrange(1_000_000)},
             options=options,
             subentries=[
-                _device(self.hass, SUBENTRY_LIGHT, e, dark_days=dark) for e in lights
+                _device(self.hass, SUBENTRY_LIGHT, e, dark_days=bool(sensor)) for e in lights
             ]
             + [_device(self.hass, SUBENTRY_BLIND, e) for e in user_input.get(CONF_BLINDS, [])],
         )
