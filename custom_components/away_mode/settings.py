@@ -1,10 +1,11 @@
-"""Stored options <-> planner settings. Pure Python."""
+"""Stored options <-> planner and dark-day settings. Pure Python."""
 
 from __future__ import annotations
 
 from datetime import time
 from typing import Any
 
+from .darkness import Darkness
 from .planner import Settings
 
 # Option name -> (planner field, index in its pair).
@@ -20,10 +21,20 @@ PAIRS = {
 }
 NUMBERS = ("dark_margin", "shortest_on")
 
+# Option name -> (Darkness field, lowest, highest).
+DARK_NUMBERS = {
+    "dark_level": ("level", 1, 100_000),
+    "dark_minutes": ("minutes", 5, 120),
+    "dark_shortest": ("shortest", 10, 240),
+    "dark_longest": ("longest", 10, 240),
+    "dark_gap": ("gap", 0, 240),
+}
+DARK_TIMES = {"dark_start": "start", "dark_end": "end"}
+
 
 def defaults() -> dict[str, Any]:
     """The options as they are before anyone changes them."""
-    base = Settings()
+    base, dark = Settings(), Darkness()
     out: dict[str, Any] = {
         key: getattr(base, field)[index].strftime("%H:%M:%S")
         for key, (field, index) in TIMES.items()
@@ -31,6 +42,8 @@ def defaults() -> dict[str, Any]:
     out |= {key: getattr(base, field)[index] for key, (field, index) in PAIRS.items()}
     out |= {key: getattr(base, key) for key in NUMBERS}
     out["holidays"] = ",".join(sorted(base.holidays))
+    out |= {key: int(getattr(dark, field)) for key, (field, _, _) in DARK_NUMBERS.items()}
+    out |= {key: getattr(dark, field).strftime("%H:%M:%S") for key, field in DARK_TIMES.items()}
     return out
 
 
@@ -46,3 +59,11 @@ def to_settings(options: dict[str, Any]) -> Settings:
         part.strip() for part in values["holidays"].split(",") if part.strip()
     )
     return Settings(**fields)
+
+
+def to_darkness(options: dict[str, Any]) -> Darkness:
+    values = defaults() | dict(options)
+    return Darkness(
+        **{field: int(values[key]) for key, (field, _, _) in DARK_NUMBERS.items()},
+        **{field: time.fromisoformat(values[key]) for key, field in DARK_TIMES.items()},
+    )

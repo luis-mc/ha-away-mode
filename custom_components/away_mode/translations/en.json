@@ -3,11 +3,17 @@
     "step": {
       "user": {
         "title": "Away Mode",
-        "description": "Pick what may move while nobody is home. Each one gets its own settings, and more can be added later.",
+        "description": "Filled in with what was found here. Check each list: only what is in it is ever touched. Gates and garage doors are never suggested.",
         "data": {
           "lights": "Lights",
           "switch_lights": "Switches that are lamps",
-          "blinds": "Blinds"
+          "blinds": "Blinds",
+          "privacy_switches": "Camera privacy switches (off while away, so the cameras record)",
+          "off_while_away": "Off while away: boiler, heating and its schedule",
+          "person_sensors": "Person sensors that alert your phone",
+          "notify": "Send alerts to",
+          "dark_sensor": "Solar power or light level sensor",
+          "dark_lights": "Switch the lights on during dark days too"
         }
       }
     },
@@ -31,7 +37,8 @@
             "evening_skip": "Evenings it stays off",
             "off_from": "Morning off, from (minutes after sunrise)",
             "off_to": "Morning off, to (minutes after sunrise)",
-            "morning_skip": "Mornings it stays off"
+            "morning_skip": "Mornings it stays off",
+            "dark_days": "Also on during dark days"
           }
         },
         "reconfigure": {
@@ -42,7 +49,8 @@
             "evening_skip": "Evenings it stays off",
             "off_from": "Morning off, from (minutes after sunrise)",
             "off_to": "Morning off, to (minutes after sunrise)",
-            "morning_skip": "Mornings it stays off"
+            "morning_skip": "Mornings it stays off",
+            "dark_days": "Also on during dark days"
           }
         }
       },
@@ -80,6 +88,14 @@
   "options": {
     "step": {
       "init": {
+        "title": "Away Mode",
+        "menu_options": {
+          "household": "Household times",
+          "house": "Cameras, heating and phone",
+          "dark": "Dark days"
+        }
+      },
+      "household": {
         "title": "Household times",
         "data": {
           "bed_week_from": "Bedtime Sunday to Thursday, from",
@@ -99,6 +115,34 @@
           "dark_margin": "Morning lights only if up before sunrise plus",
           "shortest_on": "A morning light stays on at least",
           "holidays": "Holidays (month-day, separated by commas)"
+        }
+      },
+      "house": {
+        "title": "Cameras, heating and phone",
+        "description": "All optional.",
+        "data": {
+          "privacy_switches": "Camera privacy switches (off while away, so the cameras record)",
+          "off_while_away": "Off while away: boiler, heating and its schedule",
+          "person_sensors": "Person sensors that alert your phone",
+          "notify": "Send alerts to"
+        },
+        "data_description": {
+          "off_while_away": "Anything that would switch the boiler back on, such as a schedule automation, belongs here too. What was on is switched on again when you return."
+        }
+      },
+      "dark": {
+        "title": "Dark days",
+        "description": "Lights come on when a solar panel or light sensor reads low for a while. Pick which lights in each light's settings.",
+        "data": {
+          "dark_sensor": "Solar power or light level sensor",
+          "dark_forecast": "Solar forecast sensors (preview only)",
+          "dark_start": "Check from",
+          "dark_end": "Check until",
+          "dark_level": "Dark under (in the sensor's unit)",
+          "dark_minutes": "On average for",
+          "dark_shortest": "Lights stay on at least",
+          "dark_longest": "Lights stay on at most",
+          "dark_gap": "Wait before the next time"
         }
       }
     }

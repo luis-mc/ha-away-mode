@@ -2,3 +2,4 @@
 import './lock-card.js';
 import './page-card.js';
 import './settings-card.js';
+import './panel.js';

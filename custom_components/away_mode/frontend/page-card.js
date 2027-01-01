@@ -1,11 +1,11 @@
 // custom:away-mode-card: the Away switch, what comes next and one timeline with the reason of
 // every switching. On: 12 hours back and 36 ahead. Off: what it would do in the next 36 hours.
-//   switch: / plan: only if the entity ids were renamed
-import { PLAN, SWITCH, clock, define, esc, name } from './common.js';
+// It finds the integration's entities itself.
+import { clock, define, esc, name, planId, switchId } from './common.js';
 
 const WHY = {
   sunset: 'Sunset', bedtime: 'Bedtime', getting_up: 'Getting up', daylight: 'Daylight, after sunrise',
-  before_lights: 'Evening, before the lights',
+  before_lights: 'Evening, before the lights', dark_sky: 'Dark sky', dark_end: 'End of dark-sky stretch',
 };
 const LOOK = {
   on: ['mdi:lightbulb-on', 'on'], off: ['mdi:lightbulb-off', 'off'],
@@ -18,12 +18,11 @@ const day = (at) => {
 };
 
 class AwayModeCard extends HTMLElement {
-  setConfig(config) {
-    this._config = config;
+  setConfig() {
     if (this.shadowRoot) return;
     // A ShadowRoot has no onclick property: listen, once.
     this.attachShadow({ mode: 'open' }).addEventListener('click', (e) => {
-      if (e.target.closest('button')) this._hass.callService('switch', 'toggle', { entity_id: this._config.switch || SWITCH });
+      if (e.target.closest('button')) this._hass.callService('switch', 'toggle', { entity_id: switchId(this._hass) });
     });
   }
 
@@ -45,10 +44,41 @@ class AwayModeCard extends HTMLElement {
       .filter((x) => x.at >= from && x.at <= to);
   }
 
+  // Cameras, heating, sensor and anything that does not answer.
+  _status(on, attrs) {
+    const states = this._hass.states;
+    const count = (ids = []) => `${ids.filter((id) => states[id]?.state === 'off').length}/${ids.length}`;
+    const lines = [];
+    if (attrs.privacy_switches?.length) lines.push(on ? `Cameras recording ${count(attrs.privacy_switches)}` : `${attrs.privacy_switches.length} indoor cameras will record`);
+    if (attrs.off_while_away?.length) lines.push(on ? `Heating off ${count(attrs.off_while_away)}` : `${attrs.off_while_away.map((id) => name(this._hass, id)).join(', ')} will be off`);
+    const sensor = states[attrs.dark_sensor];
+    if (sensor) lines.push(`${name(this._hass, attrs.dark_sensor)} ${sensor.state} · dark under ${attrs.dark_level}`);
+    const gone = (attrs.entities || []).filter((id) => [undefined, 'unavailable', 'unknown'].includes(states[id]?.state));
+    lines.push(gone.length ? `Not responding: ${gone.map((id) => name(this._hass, id)).join(', ')}` : 'All devices reachable');
+    return lines.map((line) => `<small>${esc(line)}</small>`).join('');
+  }
+
+  // When a solar forecast expects a dark sky. A preview: the sensor decides at the time.
+  _expected(attrs, from, to) {
+    const watts = (attrs.dark_forecast || []).flatMap((id) => Object.entries(this._hass.states[id]?.attributes.watts || {}))
+      .map(([t, w]) => [Date.parse(t), w]).sort((a, b) => a[0] - b[0]);
+    const spans = [];
+    let open;
+    watts.forEach(([at, w], i) => {
+      const end = watts[i + 1]?.[0] ?? at;
+      // Zero is night.
+      if (!w || w >= attrs.dark_level || end - at > HOUR) { open = undefined; return; }
+      if (!open) spans.push(open = { at, end });
+      open.end = end;
+    });
+    return spans.filter((x) => x.end - x.at >= HOUR / 2 && x.end > from && x.at <= to)
+      .map((x) => ({ at: Math.max(x.at, from + 1), icon: 'mdi:weather-cloudy', what: `Dark sky expected until ${clock(x.end)}` }));
+  }
+
   _render() {
     if (!this._hass) return;
-    const away = this._hass.states[this._config.switch || SWITCH];
-    const plan = this._hass.states[this._config.plan || PLAN];
+    const away = this._hass.states[switchId(this._hass)];
+    const plan = this._hass.states[planId(this._hass)];
     const html = away && plan ? this._html(away, plan) : '<ha-card><div class="pad">Away Mode is not set up.</div></ha-card>';
     if (this._last !== html) this.shadowRoot.innerHTML = this._last = html;
   }
@@ -65,7 +95,7 @@ class AwayModeCard extends HTMLElement {
       return { at: Date.parse(e.at), icon, what: `${name(this._hass, e.entity_id)} ${verb}${part}`, why: WHY[e.reason] || e.reason };
     }).filter((x) => x.at >= Math.max(from, since) && x.at <= to);
     const next = events.find((x) => x.at > now);
-    const rows = [...events, ...this._sun(from, to), { at: now, cls: 'now', icon: 'mdi:clock-outline', what: 'Now' }]
+    const rows = [...events, ...this._expected(away.attributes, now, to), ...this._sun(from, to), { at: now, cls: 'now', icon: 'mdi:clock-outline', what: 'Now' }]
       .sort((a, b) => a.at - b.at);
     let shown;
     const list = rows.map((x) => {
@@ -94,7 +124,7 @@ class AwayModeCard extends HTMLElement {
       @container (min-width: 700px) { ol { columns: 2; column-gap: 24px; } }
     </style><ha-card><div class="pad"><div class="top">
       <div><div class="big">${on ? 'Away mode on' : 'Away mode off'}</div>
-        <small>${next ? `${on ? 'Next' : 'Would start with'}: ${esc(next.what)} at ${clock(next.at)} (${day(next.at).toLowerCase()})` : 'Nothing planned: add lights or blinds in the Away Mode settings'}</small></div>
+        <small>${next ? `${on ? 'Next' : 'Would start with'}: ${esc(next.what)} at ${clock(next.at)} (${day(next.at).toLowerCase()})` : 'Nothing planned: add lights or blinds in the Away Mode settings'}</small>${this._status(on, away.attributes)}</div>
       <button>${on ? 'I’m back' : 'Leaving home'}</button></div>
       <small>${on ? 'Last 12 hours and next 36' : 'What it will do in the next 36 hours if you leave'}</small>
       <ol>${list}</ol></div></ha-card>`;

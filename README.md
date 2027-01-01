@@ -13,8 +13,9 @@ still dark, blinds that open and close. You pick the devices; anything new stays
 | `switch` Away: evenings, mornings, blinds while on | done, tested only in CI |
 | `sensor` Next planned switching: the plan and why | done |
 | Cards: Away page, settings, lock | done, not yet tried in a browser on a real install |
-| Dark days from a solar panel or light sensor | to do |
-| Cameras, heating, phone alerts | to do |
+| Dark days from a solar panel or light sensor | done |
+| Camera privacy, heating off, person alerts to the phone | done |
+| Proven on a real install | not yet |
 
 Nothing moves unless the Away switch is on.
 
@@ -36,6 +37,10 @@ card:
 HACS > three dots > Custom repositories > add `https://github.com/luis-mc/ha-away-mode` as
 *Integration*, download, restart Home Assistant, then Settings > Devices & services >
 Add integration > Away Mode.
+
+The setup screen is filled in with what it finds: lamps, blinds (never gates or garage doors),
+camera privacy switches, heating, person sensors, your phone and a solar or light sensor. Check the
+lists and press Submit. An **Away Mode** page appears in the sidebar; nothing else to configure.
 
 ## Tests
 

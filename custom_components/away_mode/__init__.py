@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components import panel_custom
+from homeassistant.components.frontend import add_extra_js_url, async_remove_panel
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -18,6 +19,7 @@ from .const import DOMAIN
 from .controller import Controller
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PANEL = "away-mode"
 
 PLATFORMS = [Platform.SENSOR, Platform.SWITCH]
 
@@ -33,6 +35,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         [StaticPathConfig(url, str(Path(__file__).parent / "frontend"), True)]
     )
     add_extra_js_url(hass, f"{url}/away-mode.js")
+    hass.data[DOMAIN] = f"{url}/away-mode.js"
     return True
 
 
@@ -40,12 +43,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: AwayModeEntry) -> bool:
     entry.runtime_data = controller = Controller(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     controller.start()
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL,
+        webcomponent_name="away-mode-panel",
+        module_url=hass.data[DOMAIN],
+        sidebar_title="Away Mode",
+        sidebar_icon="mdi:shield-home",
+        require_admin=False,
+    )
     entry.async_on_unload(controller.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: AwayModeEntry) -> bool:
+    async_remove_panel(hass, PANEL)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

@@ -20,15 +20,23 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_BLINDS,
+    CONF_DARK_LIGHTS,
+    CONF_DARK_SENSOR,
+    CONF_FORECAST,
     CONF_LIGHTS,
+    CONF_NOTIFY,
+    CONF_OFF,
+    CONF_PEOPLE,
+    CONF_PRIVACY,
     CONF_SEED,
     CONF_SWITCH_LIGHTS,
     DOMAIN,
     SUBENTRY_BLIND,
     SUBENTRY_LIGHT,
 )
+from .detect import detect
 from .planner import Blind, Light
-from .settings import NUMBERS, PAIRS, TIMES, defaults
+from .settings import DARK_NUMBERS, DARK_TIMES, NUMBERS, PAIRS, TIMES, defaults
 
 
 def _pick(domain: str | list[str], multiple: bool = False) -> selector.EntitySelector:
@@ -52,7 +60,7 @@ def _number(low: int, high: int, unit: str) -> vol.All:
     )
 
 
-# The settings of one device: name -> (lowest, highest, unit).
+# The settings of one device: name -> (lowest, highest, unit), or None for yes or no.
 LIGHT_FIELDS = {
     "on_from": (-120, 240, "min"),
     "on_to": (-120, 240, "min"),
@@ -60,6 +68,7 @@ LIGHT_FIELDS = {
     "off_from": (0, 120, "min"),
     "off_to": (0, 120, "min"),
     "morning_skip": (0, 100, "%"),
+    "dark_days": None,
 }
 BLIND_FIELDS = {"max_position": (10, 100, "%")}
 KINDS = {
@@ -73,12 +82,37 @@ def _name(hass: HomeAssistant, entity_id: str) -> str:
     return state.name if state else entity_id
 
 
-def _device(hass: HomeAssistant, kind: str, entity_id: str) -> ConfigSubentryData:
+def _house_schema(hass: HomeAssistant, current: dict[str, Any]) -> dict[Any, Any]:
+    """Cameras, heating, phone. Suggested rather than default, so that they can be emptied."""
+    notify = [f"notify.{name}" for name in hass.services.async_services_for_domain("notify")]
+    return {
+        _optional(current, CONF_PRIVACY): _pick(["switch", "input_boolean"], True),
+        _optional(current, CONF_OFF): _pick(
+            ["switch", "input_boolean", "climate", "automation"], True
+        ),
+        _optional(current, CONF_PEOPLE): _pick("binary_sensor", True),
+        _optional(current, CONF_NOTIFY): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=sorted(notify), custom_value=True)
+        ),
+    }
+
+
+def _optional(current: dict[str, Any], key: str) -> vol.Optional:
+    return vol.Optional(key, description={"suggested_value": current.get(key)})
+
+
+def _initial(model: type, fields: dict) -> dict[str, Any]:
+    item = model("")
+    return {key: False if limits is None else getattr(item, key) for key, limits in fields.items()}
+
+
+def _device(
+    hass: HomeAssistant, kind: str, entity_id: str, **changed: Any
+) -> ConfigSubentryData:
     """A device with the default settings."""
     model, fields, _ = KINDS[kind]
-    item = model(entity_id)
     return ConfigSubentryData(
-        data={"entity_id": entity_id} | {key: getattr(item, key) for key in fields},
+        data={"entity_id": entity_id} | _initial(model, fields) | changed,
         subentry_type=kind,
         title=_name(hass, entity_id),
         unique_id=entity_id,
@@ -94,23 +128,45 @@ class AwayModeConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            lights = [*user_input[CONF_SWITCH_LIGHTS], *user_input[CONF_LIGHTS]]
-            return self.async_create_entry(
-                title="Away Mode",
-                data={CONF_SEED: random.randrange(1_000_000)},
-                options=defaults(),
-                subentries=[_device(self.hass, SUBENTRY_LIGHT, e) for e in lights]
-                + [_device(self.hass, SUBENTRY_BLIND, e) for e in user_input[CONF_BLINDS]],
-            )
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional(CONF_LIGHTS, default=[]): _pick("light", True),
-                    vol.Optional(CONF_SWITCH_LIGHTS, default=[]): _pick("switch", True),
-                    vol.Optional(CONF_BLINDS, default=[]): _pick("cover", True),
-                }
+            return self._create(user_input)
+        # Filled in with what this Home Assistant has.
+        found = detect(self.hass)
+        schema: dict[Any, Any] = {
+            _optional(found, CONF_LIGHTS): _pick("light", True),
+            _optional(found, CONF_SWITCH_LIGHTS): _pick("switch", True),
+            _optional(found, CONF_BLINDS): _pick("cover", True),
+            **_house_schema(self.hass, found),
+            _optional(found, CONF_DARK_SENSOR): _pick("sensor"),
+            vol.Optional(CONF_DARK_LIGHTS, default=bool(found[CONF_DARK_SENSOR])): (
+                selector.BooleanSelector()
             ),
+        }
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(schema))
+
+    def _create(self, user_input: dict[str, Any]) -> ConfigFlowResult:
+        found = detect(self.hass)
+        sensor = user_input.get(CONF_DARK_SENSOR, "")
+        options = defaults() | {
+            key: user_input.get(key, []) for key in (CONF_PRIVACY, CONF_OFF, CONF_PEOPLE)
+        }
+        options |= {CONF_NOTIFY: user_input.get(CONF_NOTIFY, ""), CONF_DARK_SENSOR: sensor}
+        # The forecast and the scale of the level belong to the sensor that was found.
+        if sensor and sensor == found[CONF_DARK_SENSOR]:
+            options[CONF_FORECAST] = found[CONF_FORECAST]
+            options["dark_level"] = found.get("dark_level", options["dark_level"])
+        dark = bool(sensor) and user_input.get(CONF_DARK_LIGHTS, False)
+        lights = [
+            *user_input.get(CONF_SWITCH_LIGHTS, []),
+            *user_input.get(CONF_LIGHTS, []),
+        ]
+        return self.async_create_entry(
+            title="Away Mode",
+            data={CONF_SEED: random.randrange(1_000_000)},
+            options=options,
+            subentries=[
+                _device(self.hass, SUBENTRY_LIGHT, e, dark_days=dark) for e in lights
+            ]
+            + [_device(self.hass, SUBENTRY_BLIND, e) for e in user_input.get(CONF_BLINDS, [])],
         )
 
     @classmethod
@@ -137,7 +193,9 @@ class DeviceFlow(ConfigSubentryFlow):
         if with_entity:
             schema[vol.Required("entity_id")] = _pick(domain)
         for key, limits in fields.items():
-            schema[vol.Required(key, default=current[key])] = _number(*limits)
+            schema[vol.Required(key, default=current.get(key, False))] = (
+                selector.BooleanSelector() if limits is None else _number(*limits)
+            )
         return vol.Schema(schema)
 
     async def async_step_user(
@@ -151,10 +209,8 @@ class DeviceFlow(ConfigSubentryFlow):
                 title=_name(self.hass, entity_id), data=user_input, unique_id=entity_id
             )
         model, fields, _ = KINDS[self.kind]
-        item = model("")
         return self.async_show_form(
-            step_id="user",
-            data_schema=self._schema({k: getattr(item, k) for k in fields}, True),
+            step_id="user", data_schema=self._schema(_initial(model, fields), True)
         )
 
     async def async_step_reconfigure(
@@ -179,18 +235,56 @@ class BlindFlow(DeviceFlow):
 
 
 class HouseholdFlow(OptionsFlow):
-    """Bedtimes, getting up, holidays and the margins."""
+    """"Configure": household times, the rest of the house, dark days."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["household", "house", "dark"])
+
+    def _current(self) -> dict[str, Any]:
+        return defaults() | dict(self.config_entry.options)
+
+    def _save(self, values: dict[str, Any]) -> ConfigFlowResult:
+        return self.async_create_entry(data={**self.config_entry.options, **values})
+
+    async def async_step_household(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        current = defaults() | dict(self.config_entry.options)
+            return self._save(user_input)
+        current = self._current()
         schema: dict[Any, Any] = {
             vol.Required(key, default=current[key]): selector.TimeSelector() for key in TIMES
         }
         for key in (*PAIRS, *NUMBERS):
             schema[vol.Required(key, default=current[key])] = _number(0, 120, "min")
         schema[vol.Optional("holidays", default=current["holidays"])] = str
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(schema))
+        return self.async_show_form(step_id="household", data_schema=vol.Schema(schema))
+
+    async def async_step_house(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            empty: dict[str, Any] = {key: [] for key in (CONF_PRIVACY, CONF_OFF, CONF_PEOPLE)}
+            return self._save(empty | {CONF_NOTIFY: ""} | user_input)
+        return self.async_show_form(
+            step_id="house", data_schema=vol.Schema(_house_schema(self.hass, self._current()))
+        )
+
+    async def async_step_dark(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._save({CONF_DARK_SENSOR: "", CONF_FORECAST: []} | user_input)
+        current = self._current()
+        schema: dict[Any, Any] = {
+            _optional(current, CONF_DARK_SENSOR): _pick("sensor"),
+            _optional(current, CONF_FORECAST): _pick("sensor", True),
+        }
+        for key in DARK_TIMES:
+            schema[vol.Required(key, default=current[key])] = selector.TimeSelector()
+        for key, (_, low, high) in DARK_NUMBERS.items():
+            unit = "" if key == "dark_level" else "min"
+            schema[vol.Required(key, default=current[key])] = _number(low, high, unit)
+        return self.async_show_form(step_id="dark", data_schema=vol.Schema(schema))

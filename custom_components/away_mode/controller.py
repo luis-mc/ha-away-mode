@@ -1,25 +1,39 @@
-"""Plans the days and, while Away Mode is on, does the switching."""
+"""Plans the days and, while Away Mode is on, runs the house."""
 
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import CALLBACK_TYPE, Event as HassEvent, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
 from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
-from .const import CONF_SEED, SUBENTRY_BLIND, SUBENTRY_LIGHT
+from .const import (
+    CONF_DARK_SENSOR,
+    CONF_FORECAST,
+    CONF_NOTIFY,
+    CONF_OFF,
+    CONF_PEOPLE,
+    CONF_PRIVACY,
+    CONF_SEED,
+    SUBENTRY_BLIND,
+    SUBENTRY_LIGHT,
+)
+from .darkness import Stretch, stretches
 from .planner import Blind, Event, Light, plan_day
-from .settings import to_settings
+from .settings import to_darkness, to_settings
 
 _LOGGER = logging.getLogger(__name__)
 # cover.CoverEntityFeature.SET_POSITION
 SET_POSITION = 4
+GONE = (STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 
 class Controller:
@@ -28,17 +42,28 @@ class Controller:
         self.entry = entry
         self.active = False
         self.since: datetime | None = None
+        # What was on when leaving, to put back on return.
+        self.restore: list[str] = []
+        self.dark: list[Stretch] = []
+        self._samples: list[tuple[datetime, float]] = []
         self._done_until: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
-        self._unsub: CALLBACK_TYPE | None = None
+        self._unsubs: list[CALLBACK_TYPE] = []
 
     def start(self) -> None:
         # Once a minute: simple, and a time missed by a moment is still run.
-        self._unsub = async_track_time_change(self.hass, self._tick, second=0)
+        self._unsubs.append(async_track_time_change(self.hass, self._tick, second=0))
+        if people := self.option(CONF_PEOPLE):
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, people, self._person)
+            )
 
     def stop(self) -> None:
-        if self._unsub:
-            self._unsub()
+        for unsub in self._unsubs:
+            unsub()
+
+    def option(self, key: str) -> list[str]:
+        return list(self.entry.options.get(key, []))
 
     @callback
     def listen(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -49,19 +74,53 @@ class Controller:
         for listener in list(self._listeners):
             listener()
 
+    def _devices(self, kind: str) -> list[dict]:
+        return [
+            dict(sub.data)
+            for sub in self.entry.subentries.values()
+            if sub.subentry_type == kind
+        ]
+
     def entities(self) -> list[str]:
-        """The devices Away Mode moves: cards lock these while it is on."""
-        return sorted(sub.data["entity_id"] for sub in self.entry.subentries.values())
+        """Everything Away Mode runs: cards lock these while it is on."""
+        devices = self._devices(SUBENTRY_LIGHT) + self._devices(SUBENTRY_BLIND)
+        return sorted(
+            {d["entity_id"] for d in devices}
+            | set(self.option(CONF_PRIVACY))
+            | set(self.option(CONF_OFF))
+        )
+
+    def attributes(self) -> dict:
+        """For the switch: what the cards show, and what must survive a restart."""
+        return {
+            "entities": self.entities(),
+            "since": self.since.isoformat() if self.since else None,
+            "restore": self.restore,
+            "dark": [[s.entity_id, s.on.isoformat(), s.off.isoformat()] for s in self.dark],
+            CONF_PRIVACY: self.option(CONF_PRIVACY),
+            CONF_OFF: self.option(CONF_OFF),
+            CONF_FORECAST: self.option(CONF_FORECAST),
+            CONF_DARK_SENSOR: self.entry.options.get(CONF_DARK_SENSOR),
+            "dark_level": to_darkness(self.entry.options).level,
+        }
+
+    def recall(self, attributes: dict, changed: datetime) -> None:
+        """Take back what `attributes` saved before a restart."""
+        since = attributes.get("since")
+        self.since = dt_util.parse_datetime(since) if since else changed
+        self.restore = list(attributes.get("restore") or [])
+        self.dark = [
+            Stretch(entity_id, dt_util.parse_datetime(on), dt_util.parse_datetime(off))
+            for entity_id, on, off in attributes.get("dark") or []
+        ]
 
     def plan(self, now: datetime) -> list[Event]:
         """From yesterday (its evening may still run) to the day after tomorrow."""
-        lights: list[Light] = []
-        blinds: list[Blind] = []
-        for sub in self.entry.subentries.values():
-            if sub.subentry_type == SUBENTRY_LIGHT:
-                lights.append(Light(**sub.data))
-            elif sub.subentry_type == SUBENTRY_BLIND:
-                blinds.append(Blind(**sub.data))
+        lights = [
+            Light(**{k: v for k, v in data.items() if k != "dark_days"})
+            for data in self._devices(SUBENTRY_LIGHT)
+        ]
+        blinds = [Blind(**data) for data in self._devices(SUBENTRY_BLIND)]
         settings = to_settings(self.entry.options)
         today = dt_util.as_local(now).date()
         events: list[Event] = []
@@ -80,28 +139,50 @@ class Controller:
                 settings,
                 self.entry.data[CONF_SEED],
             )
+        for stretch in self.dark:
+            events.append(Event(stretch.on, stretch.entity_id, "on", "dark_sky"))
+            events.append(Event(stretch.off, stretch.entity_id, "off", "dark_end"))
         return sorted(events)
 
     async def async_set_active(self, active: bool) -> None:
-        """Switched by hand. Lights that should be lit by now come on; nothing is switched off."""
+        """Switched by hand."""
+        if active == self.active:
+            return
         self.active = active
-        self.since = None
         if active:
-            now = self.since = dt_util.now()
-            self._done_until = now
+            now = self.since = self._done_until = dt_util.now()
+            self.restore = [
+                entity_id
+                for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]
+                if (state := self.hass.states.get(entity_id))
+                and state.state not in ("off", *GONE)
+            ]
+            await self._house_off()
+            # Lights that should be lit by now come on; nothing else is switched off.
             for event in self._lights_now(now).values():
                 if event.action == "on":
                     await self._run(event)
+            await self._tell("Away mode on", "The house now looks lived in.")
+        else:
+            self.since = None
+            self.dark = []
+            for entity_id in self.restore:
+                await self._call("homeassistant", "turn_on", {"entity_id": entity_id})
+            self.restore = []
+            await self._tell("Away mode off", "Welcome home.")
         self._changed()
 
     async def async_resume(self) -> None:
-        """After a restart while on: put every light where the plan has it. Blinds are left."""
-        self.active = True
-        now = dt_util.now()
-        self._done_until = now
+        """After a restart while on: put the house and every light where they belong. Blinds are left."""
+        now = self._done_until = dt_util.now()
+        await self._house_off()
         for event in self._lights_now(now).values():
             await self._run(event)
         self._changed()
+
+    async def _house_off(self) -> None:
+        for entity_id in [*self.option(CONF_PRIVACY), *self.option(CONF_OFF)]:
+            await self._call("homeassistant", "turn_off", {"entity_id": entity_id})
 
     def _lights_now(self, now: datetime) -> dict[str, Event]:
         """The last planned switching of each light in the past day."""
@@ -113,16 +194,82 @@ class Controller:
 
     async def _tick(self, now: datetime) -> None:
         now = dt_util.as_local(now)
+        self._sample(now)
         if self.active and self._done_until:
+            self._darken(now)
             since, self._done_until = self._done_until, now
             for event in self.plan(now):
                 if since < event.at <= now:
                     await self._run(event)
         self._changed()
 
+    def _sample(self, now: datetime) -> None:
+        sensor = self.entry.options.get(CONF_DARK_SENSOR)
+        state = self.hass.states.get(sensor) if sensor else None
+        try:
+            self._samples.append((now, float(state.state)))
+        except (AttributeError, ValueError):
+            return
+        self._samples = [s for s in self._samples if s[0] > now - timedelta(hours=2)]
+
+    def _darken(self, now: datetime) -> None:
+        self.dark = [s for s in self.dark if s.off > now - timedelta(days=2)]
+        wanted = [d["entity_id"] for d in self._devices(SUBENTRY_LIGHT) if d.get("dark_days")]
+        if not wanted:
+            return
+        evenings = [e for e in self.plan(now) if e.reason == "sunset" and e.at > now]
+        lights = [
+            (entity_id, next((e.at for e in evenings if e.entity_id == entity_id), None))
+            for entity_id in wanted
+            if (state := self.hass.states.get(entity_id)) and state.state == "off"
+        ]
+        self.dark += stretches(
+            now,
+            self._samples,
+            to_darkness(self.entry.options),
+            lights,
+            self.dark,
+            random.Random(),
+        )
+
+    async def _person(self, event: HassEvent) -> None:
+        old, new = event.data["old_state"], event.data["new_state"]
+        if not self.active or not new or new.state != STATE_ON or (old and old.state == STATE_ON):
+            return
+        extra: dict[str, str] = {}
+        # A camera on the same device gives the picture.
+        registry = er.async_get(self.hass)
+        if (sensor := registry.async_get(new.entity_id)) and sensor.device_id:
+            camera = next(
+                (
+                    e.entity_id
+                    for e in er.async_entries_for_device(registry, sensor.device_id)
+                    if e.domain == "camera"
+                ),
+                None,
+            )
+            if camera:
+                extra["image"] = f"/api/camera_proxy/{camera}"
+        await self._tell("Person seen while away", new.name, new.entity_id, extra)
+
+    async def _tell(
+        self, title: str, message: str, tag: str = "away_mode", extra: dict | None = None
+    ) -> None:
+        if not (target := self.entry.options.get(CONF_NOTIFY)):
+            return
+        await self._call(
+            "notify",
+            target.removeprefix("notify."),
+            {
+                "title": title,
+                "message": message,
+                "data": {"tag": tag, "group": "away", **(extra or {})},
+            },
+        )
+
     async def _run(self, event: Event) -> None:
         state = self.hass.states.get(event.entity_id)
-        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+        if state is None or state.state in GONE:
             return
         data: dict[str, object] = {"entity_id": event.entity_id}
         if event.action in ("on", "off"):
@@ -134,7 +281,10 @@ class Controller:
             data["position"] = event.position
         else:
             domain, service = "cover", "open_cover"
+        await self._call(domain, service, data)
+
+    async def _call(self, domain: str, service: str, data: dict) -> None:
         try:
             await self.hass.services.async_call(domain, service, data, blocking=True)
         except Exception:  # one device failing must not stop the others
-            _LOGGER.exception("Could not %s %s", service, event.entity_id)
+            _LOGGER.exception("Away Mode could not call %s.%s", domain, service)

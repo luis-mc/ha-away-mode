@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from .config_flow import KINDS
 from .const import DOMAIN
-from .settings import NUMBERS, PAIRS, TIMES, defaults
+from .settings import DARK_NUMBERS, DARK_TIMES, NUMBERS, PAIRS, TIMES, defaults
 
 TIME = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")
 MINUTES = vol.All(int, vol.Range(min=0, max=120))
@@ -19,6 +19,11 @@ HOUSEHOLD = vol.Schema(
     {vol.Optional(key): TIME for key in TIMES}
     | {vol.Optional(key): MINUTES for key in (*PAIRS, *NUMBERS)}
     | {vol.Optional("holidays"): str}
+    | {vol.Optional(key): TIME for key in DARK_TIMES}
+    | {
+        vol.Optional(key): vol.All(int, vol.Range(min=low, max=high))
+        for key, (_, low, high) in DARK_NUMBERS.items()
+    }
 )
 
 
@@ -42,7 +47,7 @@ def ws_get(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     connection.send_result(
         msg["id"],
         {
-            "household": defaults() | dict(entry.options),
+            "household": {k: v for k, v in (defaults() | dict(entry.options)).items() if k in defaults()},
             "devices": [
                 {
                     "id": sub.subentry_id,
@@ -77,8 +82,10 @@ def ws_update(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
             limits = KINDS[sub.subentry_type][1]
             schema = vol.Schema(
                 {
-                    vol.Optional(key): vol.All(int, vol.Range(min=low, max=high))
-                    for key, (low, high, _) in limits.items()
+                    vol.Optional(key): bool
+                    if limit is None
+                    else vol.All(int, vol.Range(min=limit[0], max=limit[1]))
+                    for key, limit in limits.items()
                 }
             )
             values = schema(msg["values"])

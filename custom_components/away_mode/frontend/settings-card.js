@@ -18,8 +18,12 @@ const SINGLE = [
 const FIELDS = {
   on_from: 'On from, after sunset', on_to: 'On to, after sunset', evening_skip: 'Evenings off',
   off_from: 'Morning off from, after sunrise', off_to: 'Morning off to', morning_skip: 'Mornings off',
-  max_position: 'Opens up to',
+  max_position: 'Opens up to', dark_days: 'On during dark days',
 };
+const DARK = [
+  ['Dark under (sensor unit)', 'dark_level'], ['On average for', 'dark_minutes'],
+  ['Stays on at least', 'dark_shortest'], ['Stays on at most', 'dark_longest'], ['Wait before the next', 'dark_gap'],
+];
 
 class AwayModeSettingsCard extends HTMLElement {
   setConfig() {
@@ -48,7 +52,7 @@ class AwayModeSettingsCard extends HTMLElement {
   async _save(input) {
     const { key, device } = input.dataset;
     if (input.value === '') return;
-    const value = input.type === 'number' ? Number(input.value) : input.value;
+    const value = input.type === 'checkbox' ? input.checked : input.type === 'number' ? Number(input.value) : input.value;
     let message = 'Saved';
     try {
       await this._hass.callWS({ type: 'away_mode/update', ...(device ? { device } : {}), values: { [key]: value } });
@@ -65,11 +69,12 @@ class AwayModeSettingsCard extends HTMLElement {
 
   _render(message) {
     const { household, devices } = this._data;
-    const pair = (label, key, type) => `<label><span>${label}</span><span>${['from', 'to']
+    const pair = (label, key, type, ends = ['from', 'to']) => `<label><span>${label}</span><span>${ends
       .map((end) => this._input(`${key}_${end}`, household[`${key}_${end}`], type, type === 'number' ? 'min="0" max="120"' : ''))
       .join(' – ')}</span></label>`;
-    const device = (d) => `<h3>${esc(d.name)}</h3>${Object.entries(d.limits).map(([key, [low, high, unit]]) => `<label>
-      <span>${FIELDS[key] || key} (${unit})</span>${this._input(key, d.values[key], 'number', `min="${low}" max="${high}" data-device="${d.id}"`)}</label>`).join('')}`;
+    const device = (d) => `<h3>${esc(d.name)}</h3>${Object.entries(d.limits).map(([key, limit]) => (limit
+      ? `<label><span>${FIELDS[key] || key} (${limit[2]})</span>${this._input(key, d.values[key], 'number', `min="${limit[0]}" max="${limit[1]}" data-device="${d.id}"`)}</label>`
+      : `<label><span>${FIELDS[key] || key}</span><input type="checkbox" data-key="${key}" data-device="${d.id}" ${d.values[key] ? 'checked' : ''}></label>`)).join('')}`;
     this.shadowRoot.innerHTML = `<style>
       .pad { padding: 14px 16px; }
       .cols { columns: 380px; column-gap: 28px; }
@@ -86,6 +91,8 @@ class AwayModeSettingsCard extends HTMLElement {
       <section><h3>Margins (min)</h3>${MINUTES.map(([l, k]) => pair(l, k, 'number')).join('')}
         ${SINGLE.map(([l, k]) => `<label><span>${l}</span>${this._input(k, household[k], 'number', 'min="0" max="120"')}</label>`).join('')}
         <label><span>Holidays (month-day)</span>${this._input('holidays', household.holidays, 'text')}</label></section>
+      <section><h3>Dark days</h3>${pair('Checked between', 'dark', 'time', ['start', 'end'])}
+        ${DARK.map(([l, k]) => `<label><span>${l}</span>${this._input(k, household[k], 'number', 'min="0"')}</label>`).join('')}</section>
       ${devices.map((d) => `<section>${device(d)}</section>`).join('')}
     </div><div class="msg">${esc(message)}</div></div></ha-card>`;
   }
