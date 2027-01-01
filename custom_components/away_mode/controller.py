@@ -170,7 +170,8 @@ class Controller:
             )
         for stretch in self.dark:
             events.append(Event(stretch.on, stretch.entity_id, "on", "dark_sky"))
-            events.append(Event(stretch.off, stretch.entity_id, "off", "dark_end"))
+            if not stretch.held:
+                events.append(Event(stretch.off, stretch.entity_id, "off", "dark_end"))
         return sorted(events)
 
     async def async_set_active(self, active: bool) -> None:

@@ -23,6 +23,7 @@ class Stretch:
     entity_id: str
     on: datetime
     off: datetime
+    held: bool = False  # the evening takes the light over: no switching off at `off`
 
 
 def average(
@@ -57,8 +58,10 @@ def stretches(
     )
     out = []
     for entity_id, evening in lights:
-        # Off again well before the evening, so that switching on still shows.
-        off = min(end, evening - timedelta(minutes=15)) if evening else end
-        if off - now >= timedelta(minutes=10):
-            out.append(Stretch(entity_id, now, off))
+        # Too close to the evening for another spell in between: going dark at dusk would look
+        # odd, so the light stays on and bedtime puts it out.
+        if evening and evening - end < timedelta(minutes=config.gap):
+            out.append(Stretch(entity_id, now, evening, held=True))
+        else:
+            out.append(Stretch(entity_id, now, end))
     return out

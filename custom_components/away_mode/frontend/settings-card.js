@@ -51,7 +51,7 @@ const periods = (hass, data) => {
       box('All lights', 'mdi:timer-sand', [one('Stay on at least', plain(90), mins('shortest_on'), ' min')]),
     ] },
     { title: 'Lights ON', icon: 'mdi:lightbulb-on', color: '#80cbc4', wide: true,
-      note: 'Dark day: when the sensor says the sky is dark. Off again after a while', boxes: [
+      note: 'Dark day: when the sensor says the sky is dark. Off again after a while, or left on if the evening is near', boxes: [
       box('When it is dark', 'mdi:weather-cloudy', [
         one('Sensor under', lux ? plain(10000, 100, 100) : plain(600, 10, 10), mins('dark_level'), ` ${data.unit || ''}`),
         one('For at least', plain(120, 5, 5), mins('dark_minutes'), ' min'),
