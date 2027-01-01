@@ -186,7 +186,7 @@ class AwayModeCard extends HTMLElement {
 
   _timeline({ title, list, long, routine }) {
     return `<div class="box line"><h3>${title}</h3><ol class="steps ${long ? 'long' : ''} ${routine ? 'routine' : ''}">${list.map((x) => (x.cls === 'day' ? `<li class="day">${x.what}</li>` : `<li class="${x.cls || ''}">
-      <span class="dot"><ha-icon icon="${x.cls === 'done' ? 'mdi:check' : x.icon}"></ha-icon></span>
+      <span class="dot"><ha-icon icon="${x.icon}"></ha-icon></span>
       <span class="time">${x.time}</span><span class="what">${x.what}${x.why ? `<small>${x.why}</small>` : ''}</span></li>`)).join('')}</ol></div>`;
   }
 
@@ -281,7 +281,7 @@ class AwayModeCard extends HTMLElement {
     const rows = events.map((x) => ({ ...x, cls: x.at <= now ? 'done' : '' }));
     rows.push(...this._expected(now, to));
     rows.push(...this._sun().filter((x) => x.at >= from && x.at <= to));
-    if (since >= from) rows.push({ at: since, cls: 'done', icon: 'mdi:check', what: 'Away mode on' });
+    if (since >= from) rows.push({ at: since, cls: 'done', icon: 'mdi:home-export-outline', what: 'Away mode on' });
     const timed = rows.sort((x, y) => x.at - y.at).map((x) => ({ ...x, time: clock(x.at) }));
     const list = byDay([...timed.filter((x) => x.at <= now), { at: now, cls: 'now', icon: 'mdi:clock-outline', time: clock(now), what: 'Now' },
       ...timed.filter((x) => x.at > now)]);
