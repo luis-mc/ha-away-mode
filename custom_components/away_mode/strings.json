@@ -13,6 +13,16 @@
           "notify": "Send alerts to",
           "dark_sensor": "Solar power or light level sensor",
           "dark_lights": "Switch the lights on during dark days too"
+        },
+        "data_description": {
+          "lights": "Switched on around sunset and off at bedtime, and some mornings, so the house looks lived in.",
+          "blinds": "Opened in the morning and closed before the first evening light.",
+          "privacy_switches": "Used only for recording: switched off when you leave so the cameras see, and on again when you return.",
+          "off_while_away": "Used only to save energy: switched off when you leave, restored when you return. Filled in by name (heating, boiler), so check it. Include any automation that would switch the heating back on.",
+          "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
+          "notify": "The phone that gets the alerts and the leaving and return messages.",
+          "dark_sensor": "Used only on dark days: when it reads low for a while, lights come on during the day.",
+          "dark_lights": "Applies dark days to all the lights above. Each one can be changed later."
         }
       }
     },
@@ -126,7 +136,10 @@
           "notify": "Send alerts to"
         },
         "data_description": {
-          "off_while_away": "Anything that would switch the boiler back on, such as a schedule automation, belongs here too. What was on is switched on again when you return."
+          "privacy_switches": "Used only for recording: switched off when you leave so the cameras see, and on again when you return.",
+          "off_while_away": "Used only to save energy: switched off when you leave, restored when you return. Filled in by name (heating, boiler), so check it. Include any automation that would switch the heating back on.",
+          "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
+          "notify": "The phone that gets the alerts and the leaving and return messages."
         }
       },
       "dark": {
@@ -142,6 +155,9 @@
           "dark_shortest": "Lights stay on at least",
           "dark_longest": "Lights stay on at most",
           "dark_gap": "Wait before the next time"
+        },
+        "data_description": {
+          "dark_sensor": "Used only on dark days: when it reads low for a while, lights come on during the day."
         }
       }
     }
