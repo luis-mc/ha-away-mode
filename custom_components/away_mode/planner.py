@@ -44,8 +44,8 @@ class Settings:
     holidays: frozenset[str] = frozenset({"12-25", "01-01"})  # month-day, every year
     dark_margin: int = 15  # morning lights only when up before sunrise plus this
     shortest_on: int = 20
-    blind_open: tuple[int, int] = (10, 30)  # minutes after getting up
-    blind_close: tuple[int, int] = (5, 20)  # minutes before the first evening light
+    blind_open: tuple[int, int] = (0, 30)  # minutes from sunrise, negative is before
+    blind_close: tuple[int, int] = (0, 30)  # minutes from sunset, negative is before
 
 
 @dataclass(frozen=True, order=True)
@@ -55,7 +55,7 @@ class Event:
     at: datetime
     entity_id: str
     action: str  # on, off, open, close
-    reason: str  # sunset, bedtime, getting_up, daylight, before_lights
+    reason: str  # sunset, bedtime, getting_up, daylight, blinds_sunrise, blinds_sunset
     position: int | None = field(default=None, compare=False)
 
 
@@ -140,23 +140,20 @@ def morning(
 
 def blinds(
     day: date,
-    first_light: datetime,
+    sunrise: datetime,
+    sunset: datetime,
     blind_list: list[Blind],
     settings: Settings,
     seed: int,
 ) -> list[Event]:
-    """Open after getting up, close before the evening's first light."""
+    """Open around sunrise and close around sunset, all together."""
     rng = random.Random(f"{seed}:blinds:{day}")
-    opens = _wake(rng, day, settings, first_light) + _draw(
-        rng, settings.blind_open[0] * 60, settings.blind_open[1] * 60
-    )
-    closes = first_light - _draw(
-        rng, settings.blind_close[0] * 60, settings.blind_close[1] * 60
-    )
+    opens = sunrise + _draw(rng, settings.blind_open[0] * 60, settings.blind_open[1] * 60)
+    closes = sunset + _draw(rng, settings.blind_close[0] * 60, settings.blind_close[1] * 60)
     events = []
     for blind in blind_list:
-        events.append(Event(opens, blind.entity_id, "open", "getting_up", blind.max_position))
-        events.append(Event(closes, blind.entity_id, "close", "before_lights"))
+        events.append(Event(opens, blind.entity_id, "open", "blinds_sunrise", blind.max_position))
+        events.append(Event(closes, blind.entity_id, "close", "blinds_sunset"))
     return sorted(events)
 
 
@@ -171,9 +168,8 @@ def plan_day(
 ) -> list[Event]:
     """Everything that starts on this day: its morning, its evening and its blinds."""
     tonight = evening(day, sunset, lights, settings, seed)
-    first_light = min((e.at for e in tonight if e.action == "on"), default=sunset)
     return sorted(
         morning(day, sunrise, lights, settings, seed)
         + tonight
-        + blinds(day, first_light, blind_list, settings, seed)
+        + blinds(day, sunrise, sunset, blind_list, settings, seed)
     )

@@ -17,7 +17,8 @@ TIME = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$")
 MINUTES = vol.All(int, vol.Range(min=0, max=120))
 HOUSEHOLD = vol.Schema(
     {vol.Optional(key): TIME for key in TIMES}
-    | {vol.Optional(key): MINUTES for key in (*PAIRS, *NUMBERS)}
+    | {vol.Optional(key): vol.All(int, vol.Range(min=-120, max=120)) for key in PAIRS}
+    | {vol.Optional(key): MINUTES for key in NUMBERS}
     | {vol.Optional("holidays"): str}
     | {vol.Optional(key): TIME for key in DARK_TIMES}
     | {

@@ -15,7 +15,7 @@
         },
         "data_description": {
           "lights": "Switched on around sunset and off at bedtime, and some mornings, so the house looks lived in.",
-          "blinds": "Opened in the morning and closed before the first evening light.",
+          "blinds": "Opened around sunrise and closed around sunset.",
           "privacy_switches": "Used only for recording: switched off when you leave so the cameras see, and on again when you return.",
           "off_while_away": "Used only to save energy: switched off when you leave, and put back as it was when you return. Filled in with every thermostat, water heater and fan, plus switches named heating or boiler. Remove anything that must keep running, such as ventilation, and include any automation that would switch the heating back on.",
           "person_sensors": "Used only for alerts: a notification when one of these sees a person while you are away.",
@@ -115,10 +115,10 @@
           "wake_week_to": "Getting up on weekdays, to",
           "wake_free_from": "Getting up on weekends and holidays, from",
           "wake_free_to": "Getting up on weekends and holidays, to",
-          "blind_open_from": "Blinds open, minutes after getting up, from",
-          "blind_open_to": "Blinds open, minutes after getting up, to",
-          "blind_close_from": "Blinds close, minutes before the first light, from",
-          "blind_close_to": "Blinds close, minutes before the first light, to",
+          "blind_open_from": "Blinds open, minutes from sunrise (negative is before), from",
+          "blind_open_to": "Blinds open, minutes from sunrise, to",
+          "blind_close_from": "Blinds close, minutes from sunset (negative is before), from",
+          "blind_close_to": "Blinds close, minutes from sunset, to",
           "dark_margin": "Morning lights only if up before sunrise plus",
           "shortest_on": "A morning light stays on at least",
           "holidays": "Holidays (month-day, separated by commas)"

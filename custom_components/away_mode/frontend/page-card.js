@@ -148,12 +148,13 @@ class AwayModeCard extends HTMLElement {
   // What made a planned switching happen.
   _why(e) {
     if (e.reason === 'getting_up') return e.action === 'open' ? 'Getting up' : 'Getting up, still dark';
-    if (e.reason === 'sunset') {
-      const off = this._sun().filter((x) => x.what === 'Sunset').map((x) => Math.round((e.at - x.at) / 60000))
+    if (['sunset', 'blinds_sunset', 'blinds_sunrise'].includes(e.reason)) {
+      const sun = e.reason === 'blinds_sunrise' ? 'Sunrise' : 'Sunset';
+      const off = this._sun().filter((x) => x.what === sun).map((x) => Math.round((e.at - x.at) / 60000))
         .sort((a, b) => Math.abs(a) - Math.abs(b))[0];
-      return off === undefined ? 'Evening' : offsetFrom('Sunset', off);
+      return off === undefined ? sun : offsetFrom(sun, off);
     }
-    return { bedtime: 'Bedtime', daylight: 'Daylight, after sunrise', before_lights: 'Evening, before the lights',
+    return { bedtime: 'Bedtime', daylight: 'Daylight, after sunrise',
       dark_sky: `Dark sky, sensor under ${this._level()}`, dark_end: 'End of dark-sky stretch' }[e.reason] || e.reason;
   }
 
@@ -202,7 +203,7 @@ class AwayModeCard extends HTMLElement {
     const span = (key) => `${hhmm(h[`${key}_from`])}–${hhmm(h[`${key}_to`])}`;
     const row = (icon, time, what, why) => ({ icon, time, what, why });
     const part = (what, rows) => (rows.length ? [{ cls: 'day', what }, ...rows] : []);
-    const around = (m) => (m ? `${Math.abs(m)} min ${m < 0 ? 'before' : 'after'}` : 'at sunset');
+    const around = (m) => (m ? `${Math.abs(m)} min ${m < 0 ? 'before' : 'after'}` : 'on time');
     const evening = new Map();
     for (const l of a.lights) {
       const key = `${around(l.on_from)} to ${around(l.on_to)}`;
@@ -213,13 +214,13 @@ class AwayModeCard extends HTMLElement {
     return [
       ...part('Morning', [
         ...(all.length ? [row(ICONS.on, span('wake_week'), `${names(all)} on, if still dark`, `Weekends and holidays ${span('wake_free')}`)] : []),
-        ...(blinds ? [row(ICONS.open, 'Getting up', `Blinds open: ${this._blinds()}`, `${h.blind_open_from}–${h.blind_open_to} min later`)] : []),
+        ...(blinds ? [row(ICONS.open, 'Sunrise', `Blinds open: ${this._blinds()}`, `From ${around(h.blind_open_from)} to ${around(h.blind_open_to)}`)] : []),
         ...(all.length ? [row(ICONS.off, 'Sunrise', 'Lights off', 'Once it is light')] : []),
       ]),
       ...part('Daytime', dark.length ? [row('mdi:weather-cloudy', `${hhmm(h.dark_start)}–${hhmm(h.dark_end)}`, `If the sky is dark: ${names(dark)} on for a while`,
         `Sensor under ${this._level()} for ${h.dark_minutes} min`)] : []),
       ...part('Evening', [
-        ...(blinds ? [row(ICONS.close, 'Before sunset', 'Blinds close', `${h.blind_close_from}–${h.blind_close_to} min before the first light`)] : []),
+        ...(blinds ? [row(ICONS.close, 'Sunset', 'Blinds close', `From ${around(h.blind_close_from)} to ${around(h.blind_close_to)}`)] : []),
         ...[...evening].map(([offsets, ids]) => row(ICONS.on, 'Sunset', `${names(ids)} on`, `From ${offsets}`)),
       ]),
       ...part('Night', all.length ? [row(ICONS.off, span('bed_week'), 'Lights off, one after another', `Friday and Saturday ${span('bed_weekend')}`)] : []),

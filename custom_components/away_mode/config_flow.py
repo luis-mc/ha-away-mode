@@ -248,7 +248,9 @@ class HouseholdFlow(OptionsFlow):
         schema: dict[Any, Any] = {
             vol.Required(key, default=current[key]): selector.TimeSelector() for key in TIMES
         }
-        for key in (*PAIRS, *NUMBERS):
+        for key in PAIRS:
+            schema[vol.Required(key, default=current[key])] = _number(-120, 120, "min")
+        for key in NUMBERS:
             schema[vol.Required(key, default=current[key])] = _number(0, 120, "min")
         schema[vol.Optional("holidays", default=current["holidays"])] = str
         return self.async_show_form(step_id="household", data_schema=vol.Schema(schema))

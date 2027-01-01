@@ -9,6 +9,7 @@ const hm = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(
 // A holiday is kept as month-day ('12-25'): it counts every year. 2028 is a leap year, so 29 Feb prints.
 const dayName = (md) => new Date(`2028-${md}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const offset = (m) => (m === 0 ? 'at sunset' : `${Math.abs(m)} min ${m < 0 ? 'before' : 'after'}`);
+const from = (m, sun) => (m === 0 ? `at ${sun}` : `${Math.abs(m)} min ${m < 0 ? 'before' : 'after'}`);
 const after = (a, b) => `${a}–${b} min after`;
 const clockRange = ([a, b]) => [`${hm(a)}–${hm(b)}`];
 
@@ -17,6 +18,7 @@ const AXIS = {
   rise: { min: 0, max: 120, step: 5, mark: 0, ticks: [[0, 'Sunrise'], [60, '+1h'], [120, '+2h']] },
   bed: { min: 1200, max: 1620, step: 5, ticks: [[1200, '20:00'], [1320, '22:00'], [1440, '00:00'], [1560, '02:00']] },
   day: { min: 420, max: 1140, step: 15, ticks: [[480, '08:00'], [660, '11:00'], [840, '14:00'], [1020, '17:00']] },
+  around: (sun) => ({ min: -120, max: 120, step: 5, mark: 0, ticks: [[-60, '−1h'], [0, sun], [60, '+1h']] }),
   wake: { min: 300, max: 600, step: 5, ticks: [[360, '06:00'], [420, '07:00'], [480, '08:00'], [540, '09:00']] },
 };
 const plain = (max, step = 5, min = 0) => ({ min, max, step });
@@ -75,10 +77,10 @@ const periods = (hass, data) => {
       ]),
     ] },
     ...(of('blind').length ? [{ title: 'Blinds', icon: 'mdi:window-shutter', color: '#ce93d8', wide: true,
-      note: 'Open in the morning, close before the evening lights', boxes: [
+      note: 'Open around sunrise, close around sunset, at a random time inside each range', boxes: [
       box('Open and close', 'mdi:clock-outline', [
-        range('Open after getting up', plain(90), mins('blind_open_from'), mins('blind_open_to'), ([a, b]) => [after(a, b)]),
-        range('Close before the lights', plain(90), mins('blind_close_from'), mins('blind_close_to'), ([a, b]) => [`${a}–${b} min before`]),
+        range('Open, around sunrise', AXIS.around('Sunrise'), mins('blind_open_from'), mins('blind_open_to'), ([a, b]) => [`${from(a, 'sunrise')} to ${from(b, 'sunrise')}`]),
+        range('Close, around sunset', AXIS.around('Sunset'), mins('blind_close_from'), mins('blind_close_to'), ([a, b]) => [`${from(a, 'sunset')} to ${from(b, 'sunset')}`]),
       ]),
       ...each('blind', (id) => [one('Open up to', plain(100, 5, 10), mins('max_position', id), ' %')]),
     ] }] : []),

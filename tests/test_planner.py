@@ -58,15 +58,21 @@ class PlannerTest(unittest.TestCase):
         self.assertEqual(late, [])
         self.assertTrue(planner.morning(day, sun(day, 8), LIGHTS, SETTINGS, 1))
 
-    def test_blinds_open_in_the_morning_and_close_before_the_lights(self):
+    def test_blinds_follow_the_sun(self):
         for day in self.days:
             events = plan(day)
             opens = next(e for e in events if e.action == "open")
             closes = next(e for e in events if e.action == "close")
-            first = min(e.at for e in events if e.reason == "sunset")
             self.assertEqual(opens.position, 40)
-            self.assertLess(opens.at, closes.at)
-            self.assertLess(closes.at, first)
+            self.assertTrue(sun(day, 8) <= opens.at <= sun(day, 8, 30))
+            self.assertTrue(sun(day, 17, 13) <= closes.at <= sun(day, 17, 43))
+
+    def test_blinds_can_move_before_the_sun_does(self):
+        settings = planner.Settings(blind_open=(-30, -10), blind_close=(-60, -40))
+        day = self.days[0]
+        events = planner.blinds(day, sun(day, 8), sun(day, 17, 13), BLINDS, settings, 1)
+        self.assertTrue(sun(day, 7, 30) <= events[0].at <= sun(day, 7, 50))
+        self.assertTrue(sun(day, 16, 13) <= events[1].at <= sun(day, 16, 33))
 
     def test_holiday_eve_is_a_late_night(self):
         day = date(2027, 12, 24)
