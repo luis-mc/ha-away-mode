@@ -100,6 +100,15 @@ async def test_switches_only_while_on(hass, freezer):
 
 
 # Frozen before the fixtures run, or the login token is made at another date and refused.
+async def test_switching_on_sets_the_blinds_where_the_plan_has_them(hass, freezer):
+    await _setup(hass, freezer)  # noon: the blinds opened after sunrise
+    moved = async_mock_service(hass, "cover", "set_cover_position")
+    async_mock_service(hass, "homeassistant", "turn_on")
+    async_mock_service(hass, "homeassistant", "turn_off")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.away_mode"}, blocking=True)
+    assert [(c.data["entity_id"], c.data["position"]) for c in moved] == [("cover.blind", 100)]
+
+
 @pytest.mark.freeze_time("2027-01-04 12:00:00+00:00")
 async def test_switch_lists_what_it_controls_and_stays_on_through_a_change(hass, freezer, hass_ws_client):
     entry = await _setup(hass, freezer)

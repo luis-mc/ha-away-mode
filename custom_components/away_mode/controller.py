@@ -6,12 +6,17 @@ import logging
 import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from functools import partial
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import CALLBACK_TYPE, Event as HassEvent, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
+from homeassistant.helpers.event import (
+    async_call_later,
+    async_track_state_change_event,
+    async_track_time_change,
+)
 from homeassistant.helpers.sun import get_astral_event_date
 from homeassistant.util import dt as dt_util
 
@@ -44,6 +49,7 @@ class Controller:
         self.since: datetime | None = None
         # What was on when leaving and its state then (a thermostat's mode), to put back on return.
         self.restore: dict[str, str] = {}
+        self._late: list[CALLBACK_TYPE] = []  # blinds still to move after switching on
         self.dark: list[Stretch] = []
         self._samples: list[tuple[datetime, float]] = []
         self._done_until: datetime | None = None
@@ -71,6 +77,7 @@ class Controller:
             )
 
     def stop(self) -> None:
+        self._cancel_blinds()
         for unsub in self._unsubs:
             unsub()
         self._unsubs = []
@@ -176,13 +183,15 @@ class Controller:
             self.restore = {}
             await self._house_off()
             # Lights that should be lit by now come on; nothing else is switched off.
-            for event in self._lights_now(now).values():
+            for event in self._latest(now, ("on", "off")).values():
                 if event.action == "on":
                     await self._run(event)
+            await self._blinds_now(now)
             await self._tell("Away mode on", "The house now looks lived in.")
         else:
             self.since = None
             self.dark = []
+            self._cancel_blinds()
             for entity_id, before in self.restore.items():
                 await self._put_back(entity_id, before)
             self.restore = {}
@@ -193,7 +202,7 @@ class Controller:
         """After a restart while on: put the house and every light where they belong. Blinds are left."""
         now = self._done_until = dt_util.now()
         await self._house_off()
-        for event in self._lights_now(now).values():
+        for event in self._latest(now, ("on", "off")).values():
             await self._run(event)
         self._changed()
 
@@ -221,13 +230,31 @@ class Controller:
         else:
             await self._call("homeassistant", "turn_on", data)
 
-    def _lights_now(self, now: datetime) -> dict[str, Event]:
-        """The last planned switching of each light in the past day."""
+    def _latest(self, now: datetime, actions: tuple[str, str]) -> dict[str, Event]:
+        """The last planned move of each device in the past day."""
         return {
             e.entity_id: e
             for e in self.plan(now)
-            if e.action in ("on", "off") and now - timedelta(days=1) < e.at <= now
+            if e.action in actions and now - timedelta(days=1) < e.at <= now
         }
+
+    async def _blinds_now(self, now: datetime) -> None:
+        """Set each blind where the plan has it: the first now, the others one by one."""
+        self._cancel_blinds()
+        delay = 0
+        for event in self._latest(now, ("open", "close")).values():
+            if delay:
+                self._late.append(async_call_later(self.hass, delay, partial(self._run_late, event)))
+            else:
+                await self._run(event)
+            delay += random.randint(30, 90)
+
+    async def _run_late(self, event: Event, _now: datetime) -> None:
+        await self._run(event)
+
+    def _cancel_blinds(self) -> None:
+        while self._late:
+            self._late.pop()()
 
     async def _tick(self, now: datetime) -> None:
         now = dt_util.as_local(now)

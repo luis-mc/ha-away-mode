@@ -17,7 +17,8 @@ still dark, blinds that open and close. You pick the devices; anything new stays
 | Camera privacy, heating off, person alerts to the phone | done |
 | Proven on a real install | not yet |
 
-Nothing moves unless the Away switch is on.
+Nothing moves unless the Away switch is on. Switching it on also brings lights and blinds to where
+the plan has them at that hour, the blinds one at a time.
 
 ## Cards
 
