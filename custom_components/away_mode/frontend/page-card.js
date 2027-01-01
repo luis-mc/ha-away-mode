@@ -23,6 +23,22 @@ const ICONS = { on: 'mdi:lightbulb-on', off: 'mdi:lightbulb-off', open: 'mdi:win
 const VERBS = { on: 'on', off: 'off', open: 'opens', close: 'closes' };
 const SECTIONS = ['now', 'next', 'button', 'timeline'];
 
+// Change only what differs: replacing the whole card loses the reader's place on a phone.
+const patch = (from, to) => {
+  const old = [...from.childNodes];
+  [...to.childNodes].forEach((node, i) => {
+    const was = old[i];
+    if (!was) from.appendChild(node);
+    else if (was.nodeName !== node.nodeName) from.replaceChild(node, was);
+    else if (was.nodeType === 3) { if (was.data !== node.data) was.data = node.data; } else if (was.nodeType === 1) {
+      [...was.attributes].filter((a) => !node.hasAttribute(a.name)).forEach((a) => was.removeAttribute(a.name));
+      [...node.attributes].filter((a) => was.getAttribute(a.name) !== a.value).forEach((a) => was.setAttribute(a.name, a.value));
+      patch(was, node);
+    }
+  });
+  old.slice(to.childNodes.length).forEach((node) => node.remove());
+};
+
 class AwayModeCard extends HTMLElement {
   get sections() { return SECTIONS; }
 
@@ -115,7 +131,10 @@ class AwayModeCard extends HTMLElement {
       html = (top && `<div class="top">${top}</div>`) + (this._show.includes('timeline') ? parts.timeline : '');
     }
     const root = this.shadowRoot.querySelector('.root');
-    if (root._html !== html) root.innerHTML = root._html = html;
+    if (root._html === html) return;
+    const next = document.createElement('template');
+    next.innerHTML = root._html = html;
+    patch(root, next.content);
   }
 
   _name(id) { return esc(name(this._hass, id)); }
