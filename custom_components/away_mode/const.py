@@ -1,11 +1,13 @@
-"""Names and default settings."""
+"""Names of the integration's settings."""
 
 DOMAIN = "away_mode"
 
-# Devices, chosen in the setup screens. Switches that are lamps are picked apart from lights,
-# so a pump or a plug never joins by accident.
+# Each light and blind is a sub-entry. Nothing moves until it has one.
+SUBENTRY_LIGHT = "light"
+SUBENTRY_BLIND = "blind"
+
+CONF_SEED = "seed"
+# Picked all at once in the first setup screen.
 CONF_LIGHTS = "lights"
 CONF_SWITCH_LIGHTS = "switch_lights"
 CONF_BLINDS = "blinds"
-CONF_SEED = "seed"
-CONF_HOLIDAYS = "holidays"

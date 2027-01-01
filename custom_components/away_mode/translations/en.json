@@ -3,12 +3,11 @@
     "step": {
       "user": {
         "title": "Away Mode",
-        "description": "Pick what may move while nobody is home. Nothing else is ever touched.",
+        "description": "Pick what may move while nobody is home. Each one gets its own settings, and more can be added later.",
         "data": {
           "lights": "Lights",
           "switch_lights": "Switches that are lamps",
-          "blinds": "Blinds",
-          "holidays": "Holidays (month-day, separated by commas)"
+          "blinds": "Blinds"
         }
       }
     },
@@ -16,14 +15,89 @@
       "single_instance_allowed": "Away Mode is already set up."
     }
   },
+  "config_subentries": {
+    "light": {
+      "entry_type": "Light",
+      "initiate_flow": {
+        "user": "Add light"
+      },
+      "step": {
+        "user": {
+          "title": "Add light",
+          "data": {
+            "entity_id": "Light",
+            "on_from": "On, from (minutes after sunset; negative is before)",
+            "on_to": "On, to (minutes after sunset)",
+            "evening_skip": "Evenings it stays off",
+            "off_from": "Morning off, from (minutes after sunrise)",
+            "off_to": "Morning off, to (minutes after sunrise)",
+            "morning_skip": "Mornings it stays off"
+          }
+        },
+        "reconfigure": {
+          "title": "Light settings",
+          "data": {
+            "on_from": "On, from (minutes after sunset; negative is before)",
+            "on_to": "On, to (minutes after sunset)",
+            "evening_skip": "Evenings it stays off",
+            "off_from": "Morning off, from (minutes after sunrise)",
+            "off_to": "Morning off, to (minutes after sunrise)",
+            "morning_skip": "Mornings it stays off"
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Already added.",
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "blind": {
+      "entry_type": "Blind",
+      "initiate_flow": {
+        "user": "Add blind"
+      },
+      "step": {
+        "user": {
+          "title": "Add blind",
+          "data": {
+            "entity_id": "Blind",
+            "max_position": "Opens up to"
+          }
+        },
+        "reconfigure": {
+          "title": "Blind settings",
+          "data": {
+            "max_position": "Opens up to"
+          }
+        }
+      },
+      "abort": {
+        "already_configured": "Already added.",
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
   "options": {
     "step": {
       "init": {
-        "title": "Away Mode",
+        "title": "Household times",
         "data": {
-          "lights": "Lights",
-          "switch_lights": "Switches that are lamps",
-          "blinds": "Blinds",
+          "bed_week_from": "Bedtime Sunday to Thursday, from",
+          "bed_week_to": "Bedtime Sunday to Thursday, to",
+          "bed_weekend_from": "Bedtime Friday and Saturday, from",
+          "bed_weekend_to": "Bedtime Friday and Saturday, to",
+          "bed_holiday_eve_from": "Bedtime the night before a holiday, from",
+          "bed_holiday_eve_to": "Bedtime the night before a holiday, to",
+          "wake_week_from": "Getting up on weekdays, from",
+          "wake_week_to": "Getting up on weekdays, to",
+          "wake_free_from": "Getting up on weekends and holidays, from",
+          "wake_free_to": "Getting up on weekends and holidays, to",
+          "blind_open_from": "Blinds open, minutes after getting up, from",
+          "blind_open_to": "Blinds open, minutes after getting up, to",
+          "blind_close_from": "Blinds close, minutes before the first light, from",
+          "blind_close_to": "Blinds close, minutes before the first light, to",
+          "dark_margin": "Morning lights only if up before sunrise plus",
+          "shortest_on": "A morning light stays on at least",
           "holidays": "Holidays (month-day, separated by commas)"
         }
       }
@@ -31,7 +105,14 @@
   },
   "entity": {
     "sensor": {
-      "next_event": { "name": "Next planned switching" }
+      "next_event": {
+        "name": "Next planned switching"
+      }
+    },
+    "switch": {
+      "away": {
+        "name": "Away"
+      }
     }
   }
 }
