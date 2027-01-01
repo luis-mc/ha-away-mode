@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.util import dt as dt_util
@@ -89,6 +90,8 @@ async def test_switches_only_while_on(hass, freezer):
     assert "switch.lamp" in [c.data["entity_id"] for c in off]
 
 
+# Frozen before the fixtures run, or the login token is made at another date and refused.
+@pytest.mark.freeze_time("2027-01-04 12:00:00+00:00")
 async def test_switch_lists_what_it_controls_and_stays_on_through_a_change(hass, freezer, hass_ws_client):
     entry = await _setup(hass, freezer)
     async_mock_service(hass, "homeassistant", "turn_on")
