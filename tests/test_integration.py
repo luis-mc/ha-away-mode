@@ -10,7 +10,8 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
-DOMAIN = "away_mode"
+# Imported first, so the test Home Assistant finds this custom_components folder, not its own.
+from custom_components.away_mode.const import DOMAIN
 
 
 async def _setup(hass: HomeAssistant, freezer):
