@@ -21,7 +21,7 @@ const inTime = (ms) => {
 };
 const ICONS = { on: 'mdi:lightbulb-on', off: 'mdi:lightbulb-off', open: 'mdi:window-shutter-open', close: 'mdi:window-shutter' };
 const VERBS = { on: 'on', off: 'off', open: 'opens', close: 'closes' };
-const SECTIONS = ['now', 'next', 'button', 'timeline'];
+const SECTIONS = ['button', 'now', 'next', 'timeline'];
 
 // Change only what differs: replacing the whole card loses the reader's place on a phone.
 const patch = (from, to) => {
@@ -142,7 +142,7 @@ class AwayModeCard extends HTMLElement {
   _state(id) { return this._hass.states[id]?.state; }
 
   _button(away) {
-    return `<button class="box" aria-label="${away ? 'Turn Away mode off' : 'Turn Away mode on'}"><img src="${picture(away ? 'away_back.svg' : 'away_leave.svg')}" alt="${away ? "I'm back" : 'Leaving home'}"></button>`;
+    return `<button aria-label="${away ? 'Turn Away mode off' : 'Turn Away mode on'}"><img src="${picture(away ? 'away_back.svg' : 'away_leave.svg')}" alt="${away ? "I'm back" : 'Leaving home'}"></button>`;
   }
 
   // HA gives only the next sunrise and sunset; the same time on another day is within a few minutes.

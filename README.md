@@ -69,7 +69,7 @@ the plan has them at that hour, the blinds one at a time.
 The integration loads them itself; add them to any dashboard.
 
 ```yaml
-type: custom:away-mode-card          # everything; show: [now, next, button, timeline] picks pieces
+type: custom:away-mode-card          # everything; show: [button, now, next, timeline] picks pieces
 type: custom:away-mode-status-card   # the button and the next move, for a home page
 type: custom:away-mode-timeline-card # what was done and what comes next
 type: custom:away-mode-settings-card # all settings in one card (administrators)
