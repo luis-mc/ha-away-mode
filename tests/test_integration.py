@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import (
 # Imported first, so the test Home Assistant finds this custom_components folder, not its own.
 from custom_components.away_mode.const import DOMAIN
 from custom_components.away_mode.detect import detect
+from custom_components.away_mode.settings import NUMBERS, PAIRS, TIMES
 
 
 async def _setup(hass: HomeAssistant, freezer):
@@ -65,8 +66,8 @@ async def test_household_times_can_be_changed(hass, freezer):
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "household"}
     )
-    changed = {k: v for k, v in entry.options.items() if not k.startswith("dark_")}
-    changed |= {"dark_margin": 15, "bed_week_from": "21:00:00", "bed_week_to": "21:00:00"}
+    changed = {k: entry.options[k] for k in (*TIMES, *PAIRS, *NUMBERS, "holidays")}
+    changed |= {"bed_week_from": "21:00:00", "bed_week_to": "21:00:00"}
     result = await hass.config_entries.options.async_configure(result["flow_id"], changed)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
