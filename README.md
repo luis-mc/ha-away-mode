@@ -24,7 +24,7 @@ switch when you go, flip it back when you return.
 
 Two steps. Both buttons need [HACS](https://hacs.xyz).
 
-**1. Download.** Press the button, download **Away Mode**. No restart is needed the first time.
+**1. Download.** Press the button, download **Away Mode**. Restart Home Assistant only if it asks.
 
 [![Open your Home Assistant and add Away Mode to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=luis-mc&repository=ha-away-mode&category=integration)
 
