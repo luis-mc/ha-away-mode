@@ -36,7 +36,7 @@ async def test_setup_makes_a_subentry_for_each_device(hass, freezer):
     assert set(subs) == {"switch.lamp", "cover.blind"}
     assert subs["switch.lamp"].title == "Lamp"
     assert subs["cover.blind"].data["max_position"] == 100
-    assert hass.states.get("switch.away_mode_away").state == "off"
+    assert hass.states.get("switch.away_mode").state == "off"
     events = hass.states.get("sensor.away_mode_next_planned_switching").attributes["events"]
     assert {e["entity_id"] for e in events} == {"switch.lamp", "cover.blind"}
 
@@ -82,7 +82,7 @@ async def test_switches_only_while_on(hass, freezer):
     assert not on and not off and not close
 
     freezer.move_to(datetime(2027, 1, 5, 12, 0, tzinfo=dt_util.get_default_time_zone()))
-    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.away_mode_away"}, blocking=True)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.away_mode"}, blocking=True)
     await run_for(13)  # to 01:00: sunset, bedtime
     assert [c.data["entity_id"] for c in close] == ["cover.blind"]
     assert "switch.lamp" in [c.data["entity_id"] for c in on]

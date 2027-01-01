@@ -12,6 +12,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.start import async_at_started
 
 from . import AwayModeEntry
+from .entity import device_info
 
 
 async def async_setup_entry(
@@ -22,12 +23,13 @@ async def async_setup_entry(
 
 class AwaySwitch(SwitchEntity, RestoreEntity):
     _attr_has_entity_name = True
-    _attr_translation_key = "away"
+    _attr_name = None  # the device's own switch: switch.away_mode
     _attr_should_poll = False
 
     def __init__(self, entry: AwayModeEntry) -> None:
         self._controller = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_away"
+        self._attr_device_info = device_info(entry.entry_id)
 
     @property
     def is_on(self) -> bool:

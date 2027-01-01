@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
 from . import AwayModeEntry
+from .entity import device_info
 
 
 async def async_setup_entry(
@@ -27,6 +28,7 @@ class PlanSensor(SensorEntity):
     def __init__(self, entry: AwayModeEntry) -> None:
         self._controller = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_next_event"
+        self._attr_device_info = device_info(entry.entry_id)
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._controller.listen(self._changed))
