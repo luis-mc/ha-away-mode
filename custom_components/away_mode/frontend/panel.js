@@ -5,7 +5,7 @@ class AwayModePanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     if (!this.shadowRoot) this._build();
-    for (const el of this.shadowRoot.querySelectorAll('away-mode-card, away-mode-settings-card, ha-menu-button')) el.hass = hass;
+    for (const el of this.shadowRoot.querySelectorAll('away-mode-card, away-mode-people-card, away-mode-settings-card, ha-menu-button')) el.hass = hass;
   }
 
   set narrow(narrow) {
@@ -22,7 +22,7 @@ class AwayModePanel extends HTMLElement {
       header span { flex: 1; }
       button { font: inherit; font-size: 15px; color: inherit; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 12px; cursor: pointer; }
       button[aria-selected="true"] { border-bottom-color: var(--primary-color); font-weight: 600; }
-      main { padding: 12px; max-width: 1100px; margin: 0 auto; }
+      main { padding: 12px; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
     </style><header><ha-menu-button></ha-menu-button><span>Away Mode</span>
       ${admin ? '<button data-tab="away-mode-card" aria-selected="true">Away</button><button data-tab="away-mode-settings-card">Settings</button>' : ''}</header>
     <main></main>`;
@@ -37,10 +37,15 @@ class AwayModePanel extends HTMLElement {
   }
 
   _show(tag) {
-    const card = document.createElement(tag);
-    card.setConfig?.({});
-    this.shadowRoot.querySelector('main').replaceChildren(card);
-    card.hass = this._hass;
+    // Who is home is for administrators only.
+    const tags = tag === 'away-mode-card' && this._hass.user?.is_admin ? [tag, 'away-mode-people-card'] : [tag];
+    const cards = tags.map((t) => {
+      const card = document.createElement(t);
+      card.setConfig?.({});
+      return card;
+    });
+    this.shadowRoot.querySelector('main').replaceChildren(...cards);
+    for (const card of cards) card.hass = this._hass;
   }
 }
 define('away-mode-panel', AwayModePanel);

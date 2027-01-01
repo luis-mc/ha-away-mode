@@ -28,6 +28,7 @@ type: custom:away-mode-card          # everything; show: [now, next, button, tim
 type: custom:away-mode-status-card   # the button and the next move, for a home page
 type: custom:away-mode-timeline-card # what was done and what comes next
 type: custom:away-mode-settings-card # all settings in one card (administrators)
+type: custom:away-mode-people-card   # who is home, and the last 24 hours (history: false hides the chart)
 type: custom:away-mode-lock-card     # dims a card while Away Mode runs its device
 card:
   type: tile
