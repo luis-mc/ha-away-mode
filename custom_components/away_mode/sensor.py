@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -41,8 +43,9 @@ class PlanSensor(SensorEntity):
 
     def _update(self) -> None:
         now = dt_util.now()
-        events = [e for e in self._controller.plan(now) if e.at > now]
-        self._attr_native_value = events[0].at if events else None
+        plan = self._controller.plan(now)
+        self._attr_native_value = next((e.at for e in plan if e.at > now), None)
+        events = [e for e in plan if e.at > now - timedelta(hours=12)]
         self._attr_extra_state_attributes = {
             "active": self._controller.active,
             "events": [

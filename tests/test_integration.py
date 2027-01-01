@@ -87,3 +87,32 @@ async def test_switches_only_while_on(hass, freezer):
     assert [c.data["entity_id"] for c in close] == ["cover.blind"]
     assert "switch.lamp" in [c.data["entity_id"] for c in on]
     assert "switch.lamp" in [c.data["entity_id"] for c in off]
+
+
+async def test_switch_lists_what_it_controls_and_stays_on_through_a_change(hass, freezer, hass_ws_client):
+    entry = await _setup(hass, freezer)
+    async_mock_service(hass, "homeassistant", "turn_on")
+    async_mock_service(hass, "homeassistant", "turn_off")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.away_mode"}, blocking=True)
+    before = hass.states.get("switch.away_mode").attributes
+    assert before["entities"] == ["cover.blind", "switch.lamp"]
+
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id({"type": "away_mode/get"})
+    got = (await client.receive_json())["result"]
+    assert got["household"]["bed_week_from"] == "22:30:00"
+    blind = next(d for d in got["devices"] if d["kind"] == "blind")
+
+    await client.send_json_auto_id(
+        {"type": "away_mode/update", "device": blind["id"], "values": {"max_position": 5}}
+    )
+    assert not (await client.receive_json())["success"]
+    await client.send_json_auto_id(
+        {"type": "away_mode/update", "values": {"bed_week_from": "21:00"}}
+    )
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert entry.options["bed_week_from"] == "21:00"
+    after = hass.states.get("switch.away_mode")
+    assert after.state == "on"
+    assert after.attributes["since"] == before["since"]

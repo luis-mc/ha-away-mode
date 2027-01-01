@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.start import async_at_started
+from homeassistant.util import dt as dt_util
 
 from . import AwayModeEntry
 from .entity import device_info
@@ -35,11 +36,21 @@ class AwaySwitch(SwitchEntity, RestoreEntity):
     def is_on(self) -> bool:
         return self._controller.active
 
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        since = self._controller.since
+        return {
+            "entities": self._controller.entities(),
+            "since": since.isoformat() if since else None,
+        }
+
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(self._controller.listen(self.async_write_ha_state))
         last = await self.async_get_last_state()
         if last and last.state == STATE_ON:
             self._controller.active = True
+            since = last.attributes.get("since")
+            self._controller.since = dt_util.parse_datetime(since) if since else last.last_changed
 
             # Devices may not be there yet while Home Assistant is still starting.
             async def resume(hass: HomeAssistant) -> None:

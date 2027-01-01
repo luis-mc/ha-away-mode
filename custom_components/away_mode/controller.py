@@ -27,6 +27,7 @@ class Controller:
         self.hass = hass
         self.entry = entry
         self.active = False
+        self.since: datetime | None = None
         self._done_until: datetime | None = None
         self._listeners: list[Callable[[], None]] = []
         self._unsub: CALLBACK_TYPE | None = None
@@ -47,6 +48,10 @@ class Controller:
     def _changed(self) -> None:
         for listener in list(self._listeners):
             listener()
+
+    def entities(self) -> list[str]:
+        """The devices Away Mode moves: cards lock these while it is on."""
+        return sorted(sub.data["entity_id"] for sub in self.entry.subentries.values())
 
     def plan(self, now: datetime) -> list[Event]:
         """From yesterday (its evening may still run) to the day after tomorrow."""
@@ -80,8 +85,9 @@ class Controller:
     async def async_set_active(self, active: bool) -> None:
         """Switched by hand. Lights that should be lit by now come on; nothing is switched off."""
         self.active = active
+        self.since = None
         if active:
-            now = dt_util.now()
+            now = self.since = dt_util.now()
             self._done_until = now
             for event in self._lights_now(now).values():
                 if event.action == "on":

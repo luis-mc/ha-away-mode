@@ -12,11 +12,24 @@ still dark, blinds that open and close. You pick the devices; anything new stays
 | Household times: bedtimes, getting up, holidays ("Configure") | done |
 | `switch` Away: evenings, mornings, blinds while on | done, tested only in CI |
 | `sensor` Next planned switching: the plan and why | done |
-| Away page card and settings card | to do |
+| Cards: Away page, settings, lock | done, not yet tried in a browser on a real install |
 | Dark days from a solar panel or light sensor | to do |
 | Cameras, heating, phone alerts | to do |
 
 Nothing moves unless the Away switch is on.
+
+## Cards
+
+The integration loads them itself; add them to any dashboard.
+
+```yaml
+type: custom:away-mode-card          # switch, next move, timeline with reasons
+type: custom:away-mode-settings-card # household times and device settings (administrators)
+type: custom:away-mode-lock-card     # dims a card while Away Mode runs its device
+card:
+  type: tile
+  entity: light.hall
+```
 
 ## Install
 
