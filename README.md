@@ -1,7 +1,48 @@
 # Away Mode for Home Assistant
 
-Makes an empty home look lived in: lights around sunset and bedtime, morning lights while it is
-still dark, blinds that open and close. You pick the devices; anything new stays out until picked.
+**Leave home. Your house keeps living.**
+
+An empty house gives itself away: dark windows, blinds that never move, or lamps on a timer that
+click on at the same second every night. Away Mode makes yours look like someone is there. Flip one
+switch when you go, flip it back when you return.
+
+[![Open your Home Assistant and add Away Mode to HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=luis-mc&repository=ha-away-mode&category=integration)
+
+## Why you will like it
+
+- **Looks like people, not a timer.** Lights and blinds follow sunset and sunrise with a random
+  delay, each on its own, with later bedtimes on Fridays, Saturdays and before holidays.
+- **Set up in minutes.** It finds your lamps, blinds, cameras, heating and phone. Check the lists
+  and press Submit. No YAML.
+- **Guards while you are out.** Cameras start seeing, and your phone gets an alert when one sees a
+  person.
+- **Saves energy.** Heating, water heater and fans go off, and come back as they were.
+- **Handles dull days.** With a solar panel or light sensor, lights come on when it turns dark.
+- **Shows its plan.** See what happens next and why, on its own page in the sidebar.
+- **Stays under your control.** Only the devices you pick are touched. Gates and garage doors are
+  never suggested. Nothing moves while the switch is off.
+
+## Install
+
+1. Press the button above (needs [HACS](https://hacs.xyz)), download **Away Mode** and restart Home Assistant.
+2. Press the button below and check the lists.
+
+[![Open your Home Assistant and set up Away Mode](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=away_mode)
+
+An **Away Mode** page appears in the sidebar. There is nothing else to configure.
+
+By hand: HACS > three dots > Custom repositories > add `https://github.com/luis-mc/ha-away-mode`
+as *Integration*, then Settings > Devices & services > Add integration > Away Mode.
+
+---
+
+# Technical details
+
+## What the setup screen fills in
+
+Lamps, blinds, camera privacy switches, heating, person sensors, your phone and a solar or light
+sensor. Settings for each light and blind are under Settings > Devices & services > Away Mode;
+household times and holidays under "Configure".
 
 ## State: early
 
@@ -15,7 +56,7 @@ still dark, blinds that open and close. You pick the devices; anything new stays
 | Cards: Away page, settings, lock | done, not yet tried in a browser on a real install |
 | Dark days from a solar panel or light sensor | done |
 | Camera privacy, heating off, person alerts to the phone | done |
-| Proven on a real install | not yet |
+| Proven on a real install | just started |
 
 Nothing moves unless the Away switch is on. Switching it on also brings lights and blinds to where
 the plan has them at that hour, the blinds one at a time.
@@ -35,16 +76,6 @@ card:
   type: tile
   entity: light.hall
 ```
-
-## Install
-
-HACS > three dots > Custom repositories > add `https://github.com/luis-mc/ha-away-mode` as
-*Integration*, download, restart Home Assistant, then Settings > Devices & services >
-Add integration > Away Mode.
-
-The setup screen is filled in with what it finds: lamps, blinds (never gates or garage doors),
-camera privacy switches, heating, person sensors, your phone and a solar or light sensor. Check the
-lists and press Submit. An **Away Mode** page appears in the sidebar; nothing else to configure.
 
 ## Tests
 
