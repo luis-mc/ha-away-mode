@@ -74,6 +74,14 @@ class PlannerTest(unittest.TestCase):
         self.assertTrue(sun(day, 7, 30) <= events[0].at <= sun(day, 7, 50))
         self.assertTrue(sun(day, 16, 13) <= events[1].at <= sun(day, 16, 33))
 
+    def test_blinds_never_move_together(self):
+        blinds = [planner.Blind(f"cover.{n}") for n in range(5)]
+        for window in ((5, 20), (10, 10)):
+            settings = planner.Settings(blind_open=window, blind_close=window)
+            for day in self.days:
+                events = planner.blinds(day, sun(day, 8), sun(day, 17, 13), blinds, settings, 1)
+                self.assertEqual(len({e.at for e in events}), len(events))
+
     def test_holiday_eve_is_a_late_night(self):
         day = date(2027, 12, 24)
         offs = [e.at for e in plan(day) if e.reason == "bedtime"]

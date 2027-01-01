@@ -138,6 +138,14 @@ def morning(
     return sorted(events)
 
 
+def _apart(rng: random.Random, window: tuple[int, int], count: int) -> list[timedelta]:
+    """A different time for each, minutes apart where the window has room for that."""
+    low, high = window[0] * 60, window[1] * 60
+    step = 60 if (high - low) // 60 + 1 >= count else 20
+    slots = range(low, max(high, low + step * (count - 1)) + 1, step)
+    return [timedelta(seconds=s) for s in rng.sample(slots, count)]
+
+
 def blinds(
     day: date,
     sunrise: datetime,
@@ -146,14 +154,14 @@ def blinds(
     settings: Settings,
     seed: int,
 ) -> list[Event]:
-    """Open around sunrise and close around sunset, all together."""
+    """Open around sunrise and close around sunset, one blind at a time."""
     rng = random.Random(f"{seed}:blinds:{day}")
-    opens = sunrise + _draw(rng, settings.blind_open[0] * 60, settings.blind_open[1] * 60)
-    closes = sunset + _draw(rng, settings.blind_close[0] * 60, settings.blind_close[1] * 60)
+    opens = _apart(rng, settings.blind_open, len(blind_list))
+    closes = _apart(rng, settings.blind_close, len(blind_list))
     events = []
-    for blind in blind_list:
-        events.append(Event(opens, blind.entity_id, "open", "blinds_sunrise", blind.max_position))
-        events.append(Event(closes, blind.entity_id, "close", "blinds_sunset"))
+    for blind, up, down in zip(blind_list, opens, closes):
+        events.append(Event(sunrise + up, blind.entity_id, "open", "blinds_sunrise", blind.max_position))
+        events.append(Event(sunset + down, blind.entity_id, "close", "blinds_sunset"))
     return sorted(events)
 
 
