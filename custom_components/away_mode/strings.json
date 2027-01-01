@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Away Mode",
+        "description": "Pick what may move while nobody is home. Nothing else is ever touched.",
+        "data": {
+          "lights": "Lights",
+          "switch_lights": "Switches that are lamps",
+          "blinds": "Blinds",
+          "holidays": "Holidays (month-day, separated by commas)"
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Away Mode is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Away Mode",
+        "data": {
+          "lights": "Lights",
+          "switch_lights": "Switches that are lamps",
+          "blinds": "Blinds",
+          "holidays": "Holidays (month-day, separated by commas)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_event": { "name": "Next planned switching" }
+    }
+  }
+}

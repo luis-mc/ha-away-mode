@@ -1,0 +1,12 @@
+{
+  "domain": "away_mode",
+  "name": "Away Mode",
+  "codeowners": ["@luis-mc"],
+  "config_flow": true,
+  "documentation": "https://github.com/luis-mc/ha-away-mode",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/luis-mc/ha-away-mode/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
